@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "biorag"
+version = "0.1.0"
+description = "Self-evolving knowledge graphs for biomedical retrieval-augmented generation"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pandas", "pyarrow", "networkx", "pyyaml"]
+
+[project.optional-dependencies]
+forward = ["torch", "transformers", "spacy>=3.7,<3.8", "scispacy", "bm25s"]
+dev = ["pytest", "bm25s"]
+
+[tool.setuptools.packages.find]
+include = ["biorag*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["models: needs SapBERT/scispaCy downloads (deselect with -m 'not models')"]
