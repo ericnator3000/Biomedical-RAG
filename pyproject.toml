@@ -7,10 +7,15 @@ name = "biorag"
 version = "0.1.0"
 description = "Self-evolving knowledge graphs for biomedical retrieval-augmented generation"
 requires-python = ">=3.11"
-dependencies = ["numpy", "pandas", "pyarrow", "networkx", "pyyaml"]
+# spaCy 3.7 (scispaCy) requires numpy<2, which caps pandas at 2.2 and pyarrow below 20.
+dependencies = ["numpy>=1.26,<2", "pandas>=2.2,<2.3", "pyarrow>=15,<20", "networkx>=3.2", "scipy", "pyyaml"]
 
 [project.optional-dependencies]
-forward = ["torch", "transformers", "spacy>=3.7,<3.8", "scispacy", "bm25s"]
+# torch: install the CUDA build first, e.g.
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+# scispaCy model:
+#   pip install https://s3-us-west-2.amazonaws.com/ai2-s2-scispacy/releases/v0.5.4/en_core_sci_md-0.5.4.tar.gz
+forward = ["torch", "transformers>=4.40", "spacy>=3.7,<3.8", "scispacy>=0.5.4"]
 dev = ["pytest", "bm25s"]
 
 [tool.setuptools.packages.find]
