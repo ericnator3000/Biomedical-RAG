@@ -17,3 +17,4 @@ kg: {population: query, promotion_threshold: 2, seed_path: seed_kg.parquet, rand
                                  # population: query | offline | random | none
 verifier: llm                    # none | llm | flag_all | cooccur
 llm: {answer_model: TBD, extract_model: TBD, judge_model: TBD}
+bench: {dir: bench, stream: clustered}   # P4: benchmark directory; stream: clustered | shuffled
