@@ -179,8 +179,8 @@ def mock_llm(prompt, role, json):
     return "{}" if json else "ok"
 
 
-def install(monkeypatch, sys_modules, evaluate=None):
-    """Swap the fakes in for the real/stub modules."""
+def install(monkeypatch, sys_modules, evaluate=None, forward=True):
+    """Swap the fakes in for the real/stub modules (forward=False keeps the real forward path)."""
     import biorag.data.corpus as corpus
     import biorag.eval.benchmark as benchmark
     import biorag.eval.metrics as metrics
@@ -189,9 +189,10 @@ def install(monkeypatch, sys_modules, evaluate=None):
     import biorag.kg.reverse as reverse
     import biorag.kg.store as store
 
-    fwd = types.ModuleType("biorag.forward.forward")
-    fwd.run = forward_run
-    monkeypatch.setitem(sys_modules, "biorag.forward.forward", fwd)
+    if forward:
+        fwd = types.ModuleType("biorag.forward.forward")
+        fwd.run = forward_run
+        monkeypatch.setitem(sys_modules, "biorag.forward.forward", fwd)
     monkeypatch.setattr(store, "KGStore", FakeKG)
     monkeypatch.setattr(cache, "coverage", coverage)
     monkeypatch.setattr(reverse, "ingest", ingest)
