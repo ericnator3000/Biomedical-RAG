@@ -16,4 +16,4 @@ forward:
 kg: {population: query, promotion_threshold: 2, seed_path: seed_kg.parquet, random_docs: 0}
                                  # population: query | offline | random | none
 verifier: llm                    # none | llm | flag_all | cooccur
-llm: {answer_model: TBD, extract_model: TBD, judge_model: TBD}
+llm: {answer_model: TBD, extract_model: TBD, judge_model: TBD, draft_model: TBD}  # judge must differ from answer
