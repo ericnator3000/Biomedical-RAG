@@ -108,7 +108,7 @@ def test_json_retries_on_bad_output_then_succeeds():
 
 def test_unknown_provider():
     with pytest.raises(llm.LLMError, match="no provider"):
-        llm.complete("p", role="answer", model="gpt-5")
+        llm.complete("p", role="answer", model="llama-3")
 
 
 # --------------------------------------------------------------------------- cost
@@ -174,3 +174,92 @@ def test_every_contract_is_importable(mod, names):
     m = importlib.import_module(mod)
     for n in names:
         assert hasattr(m, n), f"{mod}.{n}"
+
+
+# --------------------------------------------------------------------------- OpenAI / Gemini
+
+
+class _FakeOpenAI:
+    """Mimics openai.OpenAI().responses.create."""
+
+    def __init__(self, reply="hi", reject_temperature=False):
+        self.calls, self.reply, self.reject = [], reply, reject_temperature
+        self.responses = self
+
+    def create(self, **kw):
+        import openai
+        from types import SimpleNamespace as NS
+        self.calls.append(kw)
+        if self.reject and "temperature" in kw:
+            e = openai.BadRequestError.__new__(openai.BadRequestError)
+            Exception.__init__(e, "Unsupported parameter: 'temperature' is not supported with this model.")
+            raise e
+        return NS(output_text=self.reply, status="completed", usage=NS(input_tokens=11, output_tokens=4))
+
+
+class _FakeGemini:
+    """Mimics google.genai.Client().models.generate_content."""
+
+    def __init__(self, reply="hi"):
+        self.calls, self.reply = [], reply
+        self.models = self
+
+    def generate_content(self, *, model, contents, config):
+        from types import SimpleNamespace as NS
+        self.calls.append({"model": model, "contents": contents, "config": config})
+        return NS(text=self.reply, usage_metadata=NS(prompt_token_count=9, candidates_token_count=2,
+                                                     thoughts_token_count=5))
+
+
+@pytest.mark.parametrize("model,sent", [("gpt-6-luna", "gpt-6-luna"), ("openai:gpt-6.2-sol", "gpt-6.2-sol")])
+def test_openai_provider(monkeypatch, model, sent):
+    pytest.importorskip("openai")
+    fake = _FakeOpenAI(reply='```json\n{"a": 1}\n```')
+    monkeypatch.setattr(llm, "_openai_client", fake)
+    out = llm.complete("extract this", role="extract", qid="q1", model=model, json=True)
+    assert json.loads(out) == {"a": 1}
+    call = fake.calls[0]
+    assert call["model"] == sent and call["input"] == "extract this" and call["temperature"] == 0.0
+    assert call["text"] == {"format": {"type": "json_object"}}
+    assert "JSON" in call["instructions"]  # JSON mode needs the word in the request
+    assert cost.for_query("q1") == {"tokens_in": 11, "tokens_out": 4, "gpu_s": 0.0, "llm_calls": 1}
+
+
+def test_openai_retries_without_temperature_when_rejected(monkeypatch):
+    pytest.importorskip("openai")
+    fake = _FakeOpenAI(reject_temperature=True)
+    monkeypatch.setattr(llm, "_openai_client", fake)
+    monkeypatch.setattr(llm, "_openai_no_temperature", set())
+    assert llm.complete("p", role="answer", model="gpt-6.2-astra") == "hi"
+    assert llm.complete("p2", role="answer", model="gpt-6.2-astra") == "hi"
+    assert ["temperature" in c for c in fake.calls] == [True, False, False]  # remembered
+
+
+@pytest.mark.parametrize("model,sent", [("gemini-4-hydrogen", "gemini-4-hydrogen"),
+                                        ("gemini:gemini-3.8-flash", "gemini-3.8-flash")])
+def test_gemini_provider(monkeypatch, model, sent):
+    pytest.importorskip("google.genai")
+    fake = _FakeGemini(reply='{"supported": true}')
+    monkeypatch.setattr(llm, "_gemini_client", fake)
+    out = llm.complete("judge this", role="judge", qid="q2", model=model, json=True)
+    assert json.loads(out) == {"supported": True}
+    call = fake.calls[0]
+    assert call["model"] == sent and call["contents"] == "judge this"
+    assert call["config"].response_mime_type == "application/json"
+    assert call["config"].temperature is None  # deprecated on Gemini, never sent
+    # thinking tokens count as output
+    assert cost.for_query("q2") == {"tokens_in": 9, "tokens_out": 7, "gpu_s": 0.0, "llm_calls": 1}
+
+
+def test_gemini_plain_text_has_no_json_mode(monkeypatch):
+    pytest.importorskip("google.genai")
+    fake = _FakeGemini(reply="Metformin.")
+    monkeypatch.setattr(llm, "_gemini_client", fake)
+    assert llm.complete("q", role="answer", model="gemini-3.5-flash-lite") == "Metformin."
+    assert fake.calls[0]["config"].response_mime_type is None
+
+
+def test_roles_can_mix_providers(monkeypatch):
+    cfg = config.load(overrides={"llm": {"answer_model": "gpt-6.1-terra", "judge_model": "gemini-4-hydrogen"}})
+    assert llm._provider(llm.model_for("answer", cfg)) is llm._openai_provider
+    assert llm._provider(llm.model_for("judge", cfg)) is llm._gemini_provider

@@ -25,4 +25,29 @@ Every run uses `default.yaml` except for the one setting it changes.
 
 Before running `pop_random`, set `kg.random_docs` to the number of docs the `default` run ingested.
 Set `llm.*_model` in `default.yaml` once the team picks models; `judge_model` must differ from
-`answer_model`.
+`answer_model`. The provider comes from the model name, and roles can mix providers:
+
+```yaml
+# example only: extraction is the high-volume role (~100k abstracts for the full KG)
+llm: {answer_model: gpt-6.1-terra, extract_model: gpt-6-luna, judge_model: gemini-4-hydrogen, draft_model: gpt-6.2-sol}
+```
+
+| model name | provider | install | key |
+| --- | --- | --- | --- |
+| `gpt-...` or `openai:<model>` | OpenAI (Responses API) | `pip install openai` | `OPENAI_API_KEY` |
+| `gemini-...` or `gemini:<model>` | Google Gemini | `pip install google-genai` | `GEMINI_API_KEY` |
+| `mock` | offline, no API | — | — |
+
+Current models (price per 1M input / output tokens):
+
+| OpenAI | | Gemini | |
+| --- | --- | --- | --- |
+| `gpt-6.2-astra` (most capable) | $8 / $40 | `gemini-4-carbon` (most capable) | $4 / $20 |
+| `gpt-6.2-sol` (general purpose) | $2 / $10 | `gemini-4-neon` | $3 / $15 |
+| `gpt-6.1-terra` (fast) | $1 / $5 | `gemini-4-argon` | $4 / $20 |
+| `gpt-6-luna` (cheapest, high volume) | $0.10 / $0.50 | `gemini-4-hydrogen` (fast) | $1.50 / $7.50 |
+| | | `gemini-3.8-flash` | $0.75 / $3.75 until 2026-12-31, then $1.50 / $7.50 |
+| | | `gemini-3.5-flash-lite` (cheapest) | $0.30 / $2.50 |
+
+Use `openai:<model>` for OpenAI models not named `gpt-...`, or with `OPENAI_BASE_URL` for an
+OpenAI-compatible server that implements the Responses API.

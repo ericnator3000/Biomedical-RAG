@@ -11,13 +11,24 @@
 - Every call logs tokens_in / tokens_out / llm_calls=1 through cost.log(qid, role, ...).
 - json=True asks for a single JSON value and returns it as a (validated) JSON string.
 
-Providers are picked by model name:
-    "mock" / "mock:<anything>"   deterministic offline model (tests, fixture runs, CI)
-    "claude-..."                 Anthropic Messages API (pip install anthropic)
+Providers are picked by the model name set in cfg.llm.<role>_model:
+    "gpt-..." or "openai:<model>"     OpenAI Responses API          pip install openai        OPENAI_API_KEY
+    "gemini-..." or "gemini:<model>"  Google Gemini (google-genai)  pip install google-genai  GEMINI_API_KEY
+    "claude-..."                      Anthropic Messages API        pip install anthropic     ANTHROPIC_API_KEY
+    "mock" / "mock:<anything>"        deterministic offline model (tests, fixture runs, CI)
+Use the "openai:" form for OpenAI models not named "gpt-...", or for an OpenAI-compatible
+server that implements /v1/responses, via OPENAI_BASE_URL.
+Roles can mix providers, e.g. answer_model: gpt-6.1-terra and judge_model: gemini-4-hydrogen.
 Register more with register_provider(prefix, fn).
+Current model IDs:
+    OpenAI  gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6-luna (cheapest, high volume)
+    Gemini  gemini-4-carbon, gemini-4-neon, gemini-4-argon, gemini-4-hydrogen,
+            gemini-3.8-flash, gemini-3.5-flash-lite (cheapest)
 
-Note on temperature: current Claude models reject sampling parameters, so it is part of
-the cache key but not sent to Claude.
+Temperature is always part of the cache key. OpenAI receives it; if a model rejects it
+(reasoning models may), the call is retried once without it. Gemini (deprecated since
+the 3.6 models; future models return 400) and current Claude models reject or ignore
+sampling parameters, so it is not sent to them.
 """
 from __future__ import annotations
 
@@ -114,8 +125,7 @@ def _claude_provider(prompt, model, temperature, json):
         _anthropic_client = anthropic.Anthropic(max_retries=4)
     kwargs = {}
     if json:
-        kwargs["system"] = ("Reply with a single valid JSON value and nothing else: "
-                            "no prose, no markdown code fences.")
+        kwargs["system"] = _JSON_INSTRUCTION
     resp = _anthropic_client.messages.create(
         model=model,
         max_tokens=MAX_TOKENS,
@@ -128,7 +138,80 @@ def _claude_provider(prompt, model, temperature, json):
     return text, resp.usage.input_tokens, resp.usage.output_tokens
 
 
-_providers: dict[str, Provider] = {"mock": _mock_provider, "claude-": _claude_provider}
+_JSON_INSTRUCTION = ("Reply with a single valid JSON value and nothing else: "
+                     "no prose, no markdown code fences.")
+_openai_client = None
+_openai_no_temperature: set[str] = set()  # models that rejected the temperature parameter
+
+
+def _bare(model: str, prefix: str) -> str:
+    return model[len(prefix):] if model.startswith(prefix) else model
+
+
+def _openai_provider(prompt, model, temperature, json):
+    global _openai_client
+    import openai  # optional dependency
+
+    if _openai_client is None:
+        _openai_client = openai.OpenAI(max_retries=4)  # OPENAI_API_KEY, OPENAI_BASE_URL
+    name = _bare(model, "openai:")
+    kwargs = {}
+    if json:
+        # JSON mode requires the word "JSON" in the instructions or input
+        kwargs["instructions"] = _JSON_INSTRUCTION
+        kwargs["text"] = {"format": {"type": "json_object"}}
+    if name not in _openai_no_temperature:
+        kwargs["temperature"] = temperature
+    try:
+        resp = _openai_client.responses.create(model=name, input=prompt, **kwargs)
+    except openai.BadRequestError as e:
+        if "temperature" not in str(e) or "temperature" not in kwargs:
+            raise
+        _openai_no_temperature.add(name)
+        kwargs.pop("temperature")
+        resp = _openai_client.responses.create(model=name, input=prompt, **kwargs)
+    text = resp.output_text
+    if not text:
+        raise LLMError(f"{name} returned no text (status {getattr(resp, 'status', None)!r})")
+    usage = resp.usage
+    # output_tokens includes reasoning tokens, which are billed as output
+    return text, (usage.input_tokens if usage else 0), (usage.output_tokens if usage else 0)
+
+
+_gemini_client = None
+
+
+def _gemini_provider(prompt, model, temperature, json):
+    global _gemini_client
+    from google import genai  # optional dependency: google-genai
+    from google.genai import types
+
+    if _gemini_client is None:
+        _gemini_client = genai.Client()  # GEMINI_API_KEY (or GOOGLE_API_KEY)
+    name = _bare(model, "gemini:")
+    config = types.GenerateContentConfig(  # no temperature: deprecated on Gemini
+        response_mime_type="application/json" if json else None,
+        system_instruction=_JSON_INSTRUCTION if json else None,
+    )
+    resp = _gemini_client.models.generate_content(model=name, contents=prompt, config=config)
+    text = resp.text
+    if text is None:
+        raise LLMError(f"{name} returned no text (blocked or empty response)")
+    u = resp.usage_metadata
+    tokens_in = (u.prompt_token_count or 0) if u else 0
+    # thinking tokens are billed as output
+    tokens_out = ((u.candidates_token_count or 0) + (u.thoughts_token_count or 0)) if u else 0
+    return text, tokens_in, tokens_out
+
+
+_providers: dict[str, Provider] = {
+    "mock": _mock_provider,
+    "claude-": _claude_provider,
+    "gpt-": _openai_provider,
+    "openai:": _openai_provider,
+    "gemini-": _gemini_provider,
+    "gemini:": _gemini_provider,
+}
 
 
 def register_provider(prefix: str, fn: Provider) -> None:
