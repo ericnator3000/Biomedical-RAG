@@ -13,6 +13,26 @@ The questions every run answers, and the code that scores every run. Scoring rea
 | PubMedQA anchor set (`bench/anchor/`) | not yet: needs its PMIDs added to the corpus |
 | judge against the real `complete()` | untested: `biorag/common/llm.py` does not exist yet |
 
+## Needs from others
+
+If any of these will differ from what is written here, tell Person 4 before building on it.
+
+- **Person 5:**
+  - `biorag/common/llm.py` with `complete(...)` per the spec; `json=True` must return a JSON string.
+  - Where `answer(query, context, qid, cfg)` lives (the baselines must call the same function as the KG runs).
+  - A harness that follows the next section (stream order, `records.py`, `config.yaml` written before `evaluate`).
+  - Real model names in `configs/default.yaml`. Proposed: answer and extract = Haiku 5.5, judge and draft = Sonnet 5.5.
+- **Person 1:**
+  - `biorag.data.corpus` (`get`, `ids`, `sample`), `bm25_search`, `seed_kg.parquet`, `concepts.parquet`, `relations.json`.
+  - Until then, the three files from the shared Drive: `corpus.jsonl`, `primekg_to_cui.csv`, `primekg_edges_cui.tsv`.
+  - The final corpus format and ID scheme (`corpus.parquet`, `PMID:...`, `PMC...#pN`).
+  - The PubMedQA anchor PMIDs added to the corpus (Person 4 will send the list).
+- **Person 2:** merge `forward-path` (the BM25 baseline reuses `build_context`), and later read `bench/splits.json`
+  in `eval_linking` instead of the first 30 questions.
+- **Person 3:** `results/layer_stats.csv` as the spec describes. Suggestion for `coverage`: count only edges with
+  `doc_ids`. PrimeKG already has edges for almost every concept, so counting seed edges makes every query a hit and
+  the reverse path never fires.
+
 ## For Person 5 (harness)
 
 ```python
