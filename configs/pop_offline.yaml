@@ -1,0 +1,2 @@
+exp_id: pop_offline
+kg: {population: offline}     # full_kg.parquet (Person 1 item 8): ceiling run
