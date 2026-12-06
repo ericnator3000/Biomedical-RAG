@@ -8,6 +8,7 @@ Delete each fake once the real module lands:
 from __future__ import annotations
 
 import re
+import zlib
 from collections import defaultdict
 
 import networkx as nx
@@ -79,7 +80,7 @@ _WORD = re.compile(r"[a-z0-9]+")
 def _hash_vec(features, dim):
     v = np.zeros(dim, dtype=np.float32)
     for f in features:
-        v[hash(f) % dim] += 1.0
+        v[zlib.crc32(f.encode()) % dim] += 1.0  # stable across processes, unlike hash()
     n = np.linalg.norm(v)
     return v / n if n else v
 
