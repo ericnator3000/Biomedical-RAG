@@ -1,0 +1,3 @@
+exp_id: baseline_bm25
+retrieval: {mode: bm25}
+verifier: none

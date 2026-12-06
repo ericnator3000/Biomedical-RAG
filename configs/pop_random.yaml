@@ -1,0 +1,4 @@
+exp_id: pop_random
+# Same extraction budget as the query-driven run: set random_docs to the number of docs the
+# `default` run ingested (sum of ingest calls x forward.k; at most 150 questions x 10 = 1500).
+kg: {population: random, random_docs: 1500}

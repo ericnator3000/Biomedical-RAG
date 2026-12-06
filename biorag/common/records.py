@@ -1,31 +1,60 @@
-"""RunRecord <-> JSONL (one record per line). Used by every run writer and by P4's evaluate.
+"""RunRecord <-> JSON lines. Owned by Person 5.
 
-Nested Hit, ClaimLabel and Triple objects are stored as plain dicts and rebuilt on read.
+runs/<exp_id>/records.jsonl holds one RunRecord per line (dataclasses.asdict form).
+Writers (the harness, P4's baselines) use RecordWriter; readers (P4's evaluate) use
+read_records, which rebuilds the dataclasses.
 """
 from __future__ import annotations
 
 import json
 from dataclasses import asdict
 from pathlib import Path
-from typing import Iterable
 
 from biorag.common.schema import ClaimLabel, Hit, RunRecord, Triple
 
 
-def write_records(path: str | Path, records: Iterable[RunRecord]) -> None:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        for r in records:
-            f.write(json.dumps(asdict(r)) + "\n")
+def record_to_dict(r: RunRecord) -> dict:
+    return asdict(r)
 
 
-def _record(d: dict) -> RunRecord:
-    labels = [ClaimLabel(c["claim"], Triple(**c["triple"]) if c["triple"] else None, c["label"])
-              for c in d["claim_labels"]]
-    return RunRecord(**{**d, "hits": [Hit(**h) for h in d["hits"]], "claim_labels": labels})
+def record_from_dict(d: dict) -> RunRecord:
+    d = dict(d)
+    d["hits"] = [Hit(**h) for h in d.get("hits", [])]
+    d["claim_labels"] = [
+        ClaimLabel(c["claim"], Triple(**c["triple"]) if c.get("triple") else None, c["label"])
+        for c in d.get("claim_labels", [])
+    ]
+    return RunRecord(**d)
 
 
-def read_records(path: str | Path) -> list[RunRecord]:
+def read_records(path) -> list[RunRecord]:
     with open(path, encoding="utf-8") as f:
-        return [_record(json.loads(line)) for line in f if line.strip()]
+        return [record_from_dict(json.loads(line)) for line in f if line.strip()]
+
+
+class RecordWriter:
+    """Append RunRecords to a JSONL file, flushing after each so a crash keeps prior lines."""
+
+    def __init__(self, path, mode: str = "w"):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self._f = open(path, mode, encoding="utf-8")
+
+    def write(self, r: RunRecord) -> None:
+        self._f.write(json.dumps(record_to_dict(r), ensure_ascii=False) + "\n")
+        self._f.flush()
+
+    def close(self) -> None:
+        self._f.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+def write_records(path, records) -> None:
+    """Write all records at once (P4's helper)."""
+    with RecordWriter(path) as w:
+        for r in records:
+            w.write(r)
