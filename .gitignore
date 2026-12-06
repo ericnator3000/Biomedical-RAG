@@ -8,3 +8,4 @@ runs/
 *.npy
 *.parquet
 !tests/fixtures/*.parquet
+!data/medcpt_test/*.npy
