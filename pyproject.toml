@@ -11,7 +11,7 @@ dependencies = ["numpy", "pandas", "pyarrow", "networkx", "pyyaml"]
 
 [project.optional-dependencies]
 forward = ["torch", "transformers", "spacy>=3.7,<3.8", "scispacy", "bm25s"]
-dev = ["pytest", "bm25s"]
+dev = ["pytest", "bm25s", "ranx"]
 
 [tool.setuptools.packages.find]
 include = ["biorag*"]
