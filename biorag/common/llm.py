@@ -36,6 +36,7 @@ import hashlib
 import json as _json
 import os
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Callable
@@ -177,6 +178,7 @@ def _openai_provider(prompt, model, temperature, json):
     if name not in _openai_no_temperature:
         kwargs["temperature"] = temperature
     try:
+        _throttle()
         resp = _openai_client.responses.create(model=name, input=prompt, **kwargs)
     except openai.BadRequestError as e:
         if "temperature" not in str(e) or "temperature" not in kwargs:
@@ -194,6 +196,39 @@ def _openai_provider(prompt, model, temperature, json):
 
 _gemini_client = None
 
+# Optional client-side throttle for free tiers: $BIORAG_LLM_RPM requests per minute across all threads.
+_throttle_lock = threading.Lock()
+_next_slot = 0.0
+
+
+def _throttle() -> None:
+    global _next_slot
+    rpm = float(os.environ.get("BIORAG_LLM_RPM", "0") or 0)
+    if rpm <= 0:
+        return
+    with _throttle_lock:
+        now = time.monotonic()
+        wait = _next_slot - now
+        _next_slot = max(now, _next_slot) + 60.0 / rpm
+    if wait > 0:
+        time.sleep(wait)
+
+
+def _gemini_retryable(e: Exception) -> bool:
+    return getattr(e, "code", None) in (429, 500, 502, 503, 504)
+
+
+def _with_retries(call, retryable, attempts: int = 8):
+    """Throttle, then retry rate-limit / server errors with exponential backoff (2 s .. 120 s)."""
+    for i in range(attempts):
+        _throttle()
+        try:
+            return call()
+        except Exception as e:  # noqa: BLE001 - re-raised unless retryable
+            if i == attempts - 1 or not retryable(e):
+                raise
+            time.sleep(min(120.0, 2.0 * 2 ** i))
+
 
 def _gemini_provider(prompt, model, temperature, json):
     global _gemini_client
@@ -207,7 +242,8 @@ def _gemini_provider(prompt, model, temperature, json):
         response_mime_type="application/json" if json else None,
         system_instruction=_JSON_INSTRUCTION if json else None,
     )
-    resp = _gemini_client.models.generate_content(model=name, contents=prompt, config=config)
+    resp = _with_retries(lambda: _gemini_client.models.generate_content(model=name, contents=prompt, config=config),
+                         _gemini_retryable)
     text = resp.text
     if text is None:
         raise LLMError(f"{name} returned no text (blocked or empty response)")
