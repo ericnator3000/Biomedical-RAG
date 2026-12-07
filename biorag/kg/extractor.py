@@ -52,7 +52,7 @@ Input text: {json.dumps(text, ensure_ascii=False)}"""
     payload = json.loads(_complete(prompt, cost_qid))
     rows = (payload.get("triples") if isinstance(payload, dict) else payload)
     if not isinstance(rows, list):
-        raise ValueError("Expected a JSON triples array")
+        return []  # malformed reply: extract nothing rather than abort a whole run
     valid = []
     for row in rows:
         if not isinstance(row, dict):

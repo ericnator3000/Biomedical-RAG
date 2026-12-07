@@ -13,8 +13,11 @@ forward:
   rrf_k: 60
   ppr_alpha: 0.85
   max_fact_lines: 30             # P2: KG fact lines placed before passages in the context
-kg: {population: query, promotion_threshold: 2, seed_path: seed_kg.parquet, random_docs: 0}
+kg: {population: query, promotion_threshold: 2, seed_path: seed_kg.parquet, random_docs: 0,
+     coverage: docs, max_fanout: 50}
                                  # population: query | offline | random | none
+                                 # coverage: docs (only doc-backed edges count as cached) | any
+                                 # max_fanout: second-hop edges kept per hub node in neighbors (0 = no cap)
 verifier: llm                    # none | llm | flag_all | cooccur
-llm: {answer_model: TBD, extract_model: TBD, judge_model: TBD, draft_model: TBD}  # judge must differ from answer
+llm: {answer_model: claude-haiku-5-5, extract_model: claude-haiku-5-5, judge_model: claude-sonnet-5-5, draft_model: claude-sonnet-5-5}  # judge must differ from answer
 bench: {dir: bench, stream: clustered}   # P4: benchmark directory; stream: clustered | shuffled

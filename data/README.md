@@ -18,8 +18,8 @@ Small files are in git. Large files stay in the team Google Drive folder
 | `corpus.jsonl` | 422 MB (100,543 docs) |
 | `corpus.parquet` | 159 MB |
 | `primekg_edges_cui.tsv` | 205 MB |
-| `bm25/` (bm25s index + `pmids.json`) | ~126 MB |
-| `medcpt/embeddings.npy` (+ `chunk_*.npy`, `pmids.json`) | 295 MB (+ 310 MB chunks) |
-| `dense_parts/` | output of `build_dense.py` |
+| `medcpt/embeddings.npy` (+ `pmids.json`) | 295 MB, abstract-only embeddings (input to `build_dense --reuse`) |
 
-Scripts that build these are in `scripts/`; the Colab notebooks are in `notebooks/`.
+The files the code actually loads (`corpus.parquet`, `concepts.parquet`, `relations.json`, `seed_kg.parquet`,
+`bm25/`, `dense.npy`, `dense_ids.json`) are built by the modules in `biorag/data/` and fetched with
+`python -m biorag.data.fetch_data`; see `biorag/data/README.md`. The Colab notebooks are in `notebooks/`.

@@ -30,28 +30,29 @@ All public interfaces use the shared types and function signatures from the Biom
 
 ## Integration instructions for Person 5
 
-Initialize the KG using the experiment configuration:
+Initialize the KG using the experiment configuration (the harness does this in `build_kg`):
 
 ```python
-kg = KGStore.load(cfg.kg.seed_path)
-kg.promotion_threshold = cfg.kg.promotion_threshold
-kg.layers = list(cfg.forward.layers)
+kg = KGStore.load(cfg.kg.seed_path).configure(cfg)
+# sets promotion_threshold, layers, require_document_evidence (kg.coverage) and max_fanout (kg.max_fanout)
 ```
 
 Initialize Person 2's linker with the experiment configuration before extraction.
 
-The default cache policy follows the written specification. Person 4's proposed document-backed policy is supported through:
+Cache policy (`kg.coverage` in `configs/default.yaml`, **default `docs`**, a spec change): a concept is
+covered only by an edge that has supporting documents. Seed PrimeKG edges have none and cover nearly
+every concept, so the original rule (`kg.coverage: any`) made every query a cache hit and the reverse
+path never ran. `coverage` reads a per-concept index of doc-backed edges (`kg.evidence`), so it is O(evidence).
 
-```python
-kg.require_document_evidence = True
-```
-
-This policy should be agreed upon by the team before experiments.
+Two-hop fan-out cap (`kg.max_fanout`, default 50): from a middle node with more edges than that (PrimeKG
+hubs), `neighbors` keeps edges back to another query concept (bridges), then doc-backed edges, then the
+rest in insertion order, up to the cap. On the full seed KG this cuts a diabetes + lisinopril query from
+1.7M paths (6.8 s) to 91k (0.2 s). Loading the full seed KG takes about 60 s and 1.7 GB.
 
 Save the final KG at the end of each experiment:
 
 ```python
-kg.save(f"runs/{cfg.exp_id}/final_kg.parquet")
+kg.save(f"runs/{cfg.exp_id}/kg_final.parquet")
 ```
 
 Reset the shared cost tracker between experiments. LLM calls and tokens are accounted for by the shared client. Entity-normalization time is measured with `cost.timer()`.
@@ -91,11 +92,14 @@ Person 5:
 python -m pytest tests/kg tests/test_common.py -v
 ```
 
-The unit tests use synthetic documents and mocked LLM, entity-linking and corpus functions.
+The unit tests use synthetic documents and mocked LLM, entity-linking and corpus functions;
+`tests/kg/test_contract_fixture.py` runs the spec's Done checklist on the shared fixture.
+
+A malformed extraction reply (no `triples` list) yields no triples instead of raising, so one bad LLM
+reply cannot abort a 150-question run.
 
 ## Pending validation
 
-- Shared fixture contract tests.
 - Real-document extraction precision and relation-direction validation.
 - Freeze `PROMPT_VERSION` after extraction testing.
 - Full-scale memory and two-hop traversal performance.

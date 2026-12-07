@@ -45,22 +45,21 @@ fr = run(question, qid, kg, cfg)   # ForwardResult(entities, paths, hits, contex
 
 Experiment configs: `configs/fwd_{naive,append,rrf,ppr}.yaml`.
 
-## Needs from Person 1
+## Data it reads
 
-- `biorag.data.retrieval`: `bm25_search`, `dense_search`, `encode_query`, and ideally
-  `doc_embeddings(doc_ids) -> np.ndarray` for PPR. Without `doc_embeddings`, `backend.py` reads
-  `dense.npy` and `dense_ids.json` directly.
-- `biorag.data.corpus.get(doc_id) -> Doc`.
-- `$BIORAG_DATA/concepts.parquet`.
+All met by `biorag.data` (Person 1): `retrieval.bm25_search / dense_search / encode_query / doc_embeddings`,
+`corpus.get`, and `$BIORAG_DATA/concepts.parquet`. `backend.py` uses `doc_embeddings` when present.
 
 ## Commands
 
 ```bash
 python -m biorag.forward.build_linker_index         # prebuild the SapBERT index (GPU, once)
-python -m biorag.forward.eval_linking --dev 30      # threshold sweep on bench/questions.jsonl
+python -m biorag.forward.eval_linking --bench bench  # threshold sweep on splits.json["dev"], by recall_named
 pytest tests/forward -m "not models"                # fast tests on fakes (~1 s)
 pytest tests/forward -m models                      # real SapBERT + scispaCy (~1 min)
 ```
 
-Tests run against `tests/fakes.py` (FakeKGStore, FakeBackend). Delete each fake once the real
-module lands.
+Unit tests run against `tests/fakes.py` (FakeKGStore, FakeBackend) so they stay fast and need no data;
+`tests/forward/test_contract_fixture.py` (marked `models`) runs the real linker, retrieval and `KGStore` on
+`tests/fixtures/`. `recall_named` is the share of each dev question's two named chain endpoints that `link()`
+finds; the bridge answer is deliberately not in the question.

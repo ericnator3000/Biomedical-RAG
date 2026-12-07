@@ -199,6 +199,6 @@ def install(monkeypatch, sys_modules, evaluate=None, forward=True):
     monkeypatch.setattr(reverse, "populate_random", populate_random)
     monkeypatch.setattr(extractor, "extract_claims", extract_claims)
     monkeypatch.setattr(corpus, "get", DOCS.get)
-    monkeypatch.setattr(benchmark, "load_benchmark", lambda: list(QUESTIONS))
+    monkeypatch.setattr(benchmark, "load_benchmark", lambda *a, **k: list(QUESTIONS))
     monkeypatch.setattr(metrics, "evaluate", evaluate or (lambda exp_id: {"n": exp_id}))
     llm.set_mock(mock_llm)

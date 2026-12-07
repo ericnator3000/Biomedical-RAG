@@ -11,12 +11,22 @@ class KGStore:
     def __init__(self):
         self.triples = {}
         self.adjacency = defaultdict(list)
+        self.evidence = defaultdict(list)  # concept -> keys of incident triples that have doc_ids
         self.names = {}
         self._counts = {"trusted": 0, "learned": 0}
-        cfg = load()
-        self.promotion_threshold = cfg.kg.promotion_threshold
+        self.configure(load())
+
+    def configure(self, cfg) -> "KGStore":
+        """Apply a run's config (the harness calls this after load)."""
+        kg_cfg = cfg.kg
+        self.promotion_threshold = kg_cfg.promotion_threshold
         self.layers = list(cfg.forward.layers)
-        self.require_document_evidence = False
+        # coverage "docs": only edges with supporting documents count as cached knowledge.
+        # Seed PrimeKG covers nearly every concept, so "any" would make every query a cache hit.
+        self.require_document_evidence = kg_cfg.get("coverage", "docs") == "docs"
+        fanout = kg_cfg.get("max_fanout", 50)
+        self.max_fanout = None if fanout in (None, 0) else int(fanout)
+        return self
 
     @classmethod
     def load(cls, path:str) -> "KGStore":
@@ -82,12 +92,22 @@ class KGStore:
         self.adjacency[t.head].append(key)
         if t.tail != t.head:
             self.adjacency[t.tail].append(key)
+        if t.doc_ids:
+            self._index_evidence(t)
         self._counts[t.layer] += 1
-    
+
+    def _index_evidence(self, t):
+        self.evidence[t.head].append(t.key)
+        if t.tail != t.head:
+            self.evidence[t.tail].append(t.key)
+
     def _merge(self, existing, incoming):
         """Combines supporting docs and retains highest confidence score"""
+        had_docs = bool(existing.doc_ids)
         existing.doc_ids = list(dict.fromkeys(existing.doc_ids + incoming.doc_ids))
         existing.confidence = max(existing.confidence, incoming.confidence)
+        if existing.doc_ids and not had_docs:
+            self._index_evidence(existing)
 
     def _promote(self, t):
         """Moves a learned triple to trusted layer and updates the counts"""
@@ -129,12 +149,19 @@ class KGStore:
                 yield t 
     
     def neighbors(self, concept_ids, hops:int, layers) -> list[Path]:
-        """Gets unique one-hope and two-hop paths; preserved edge directions"""
+        """Gets unique one-hop and two-hop paths; preserves edge directions.
+
+        Second hops out of a node with more than max_fanout edges (PrimeKG hubs) are capped:
+        edges back to another query concept (bridges) are always kept, then edges with
+        supporting documents, then the remaining edges in insertion order, up to max_fanout.
+        """
         if hops not in (1,2):
             raise ValueError("hops must be 1 or 2")
+        concepts = list(dict.fromkeys(concept_ids))
+        bridges = self._bridge_index(concepts, layers) if hops == 2 else {}
         paths = []
         seen = set()
-        for concept in concept_ids:
+        for concept in concepts:
             for t1 in self._edges(concept, layers):
                 key = (t1.key,)
                 if key not in seen:
@@ -145,12 +172,41 @@ class KGStore:
                         middle = t1.tail
                     else:
                         middle = t1.head
-                    for t2 in self._edges(middle, layers):
+                    for t2 in self._second_hop(middle, layers, bridges.get(middle, ())):
                         key = (t1.key, t2.key)
                         if t1.key != t2.key and key not in seen:
                             paths.append(Path([t1, t2]))
                             seen.add(key)
         return paths
+
+    def _bridge_index(self, concepts, layers):
+        """node -> keys of edges joining it to one of the query concepts."""
+        index = defaultdict(list)
+        for c in concepts:
+            for t in self._edges(c, layers):
+                index[t.tail if t.head == c else t.head].append(t.key)
+        return index
+
+    def _second_hop(self, middle, layers, bridge_keys):
+        keys = self.adjacency.get(middle, [])
+        if self.max_fanout is None or len(keys) <= self.max_fanout:
+            yield from self._edges(middle, layers)
+            return
+        emitted = set()
+        for key in bridge_keys:
+            if key not in emitted:
+                emitted.add(key)
+                yield self.triples[key]
+        n = 0
+        for source in (self.evidence.get(middle, []), keys):
+            for key in source:
+                if n >= self.max_fanout:
+                    return
+                t = self.triples[key]
+                if key not in emitted and t.layer in layers:
+                    emitted.add(key)
+                    n += 1
+                    yield t
     
     def docs_for(self, t:Triple) -> list[str]:
         """Returns doc IDs supporting the given triple"""

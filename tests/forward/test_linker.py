@@ -107,13 +107,16 @@ def test_eval_linking_threshold_sweep(linker, tmp_path, monkeypatch):
 
     from biorag.forward import eval_linking
 
-    bench = tmp_path / "q.jsonl"
+    bench = tmp_path / "bench"
+    bench.mkdir()
     qs = [{"qid": f"q{i:04d}", "question": QUESTION, "stream_idx": i,
            "hop_chain": ["UMLS:C0011860", "complication", "UMLS:C0011881", "indication_rev", "UMLS:C0065374"]}
           for i in range(4)]
-    bench.write_text("\n".join(json.dumps(q) for q in qs), encoding="utf-8")
+    (bench / "questions.jsonl").write_text("\n".join(json.dumps(q) for q in qs), encoding="utf-8")
+    (bench / "splits.json").write_text(json.dumps({"dev": ["q0000", "q0002"]}), encoding="utf-8")
     monkeypatch.setattr(eval_linking, "get_linker", lambda: linker)
     rows = [(q, linker.link(q["question"])) for q in qs]
     r = eval_linking.score(rows, linker, 0.7)
-    assert r["recall_first"] == 1.0 and abs(r["recall_all"] - 2 / 3) < 1e-9
-    eval_linking.main(["--bench", str(bench), "--dev", "2"])
+    # both named endpoints (diabetes, lisinopril) link; the unnamed middle (nephropathy) does not
+    assert r["recall_named"] == 1.0 and abs(r["recall_all"] - 2 / 3) < 1e-9
+    eval_linking.main(["--bench", str(bench)])

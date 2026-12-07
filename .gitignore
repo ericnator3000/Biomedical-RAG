@@ -9,3 +9,7 @@ runs/
 *.parquet
 !tests/fixtures/*.parquet
 !data/medcpt_test/*.npy
+# the shared test fixture is a small $BIORAG_DATA and is committed whole
+!tests/fixtures/**
+tests/fixtures/sapbert_*
+tests/fixtures/llm_cache/

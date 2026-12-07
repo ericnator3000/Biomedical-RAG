@@ -39,8 +39,10 @@ def test_model_comes_from_config_role():
 
 
 def test_unset_model_raises_and_env_override_wins(monkeypatch):
+    monkeypatch.delenv("BIORAG_LLM_MODEL", raising=False)
     with pytest.raises(llm.LLMError, match="answer_model"):
-        llm.model_for("answer", config.load())  # default.yaml says TBD
+        llm.model_for("answer", config.load(overrides={"llm": {"answer_model": "TBD"}}))
+    assert llm.model_for("answer", config.load()) == "claude-haiku-5-5"  # default.yaml
     monkeypatch.setenv("BIORAG_LLM_MODEL", "mock")
     assert llm.model_for("answer", config.load()) == "mock"
 

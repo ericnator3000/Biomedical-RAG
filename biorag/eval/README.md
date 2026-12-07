@@ -7,31 +7,39 @@ The questions every run answers, and the code that scores every run. Scoring rea
 
 | Piece | State |
 | --- | --- |
-| `records.py` (RunRecord JSONL), `benchmark.py`, `judge.py`, `metrics.py`, `tables.py` | built, tested on fixtures |
-| `baselines.py` (`run_no_retrieval`, `run_bm25`) | not yet: needs `biorag.pipeline` `answer()` (Person 5) and `build_context` (Person 2) |
-| the ~150 benchmark questions, `streams.json`, `splits.json` | not yet: need Person 1's corpus and `seed_kg.parquet` |
-| PubMedQA anchor set (`bench/anchor/`) | not yet: needs its PMIDs added to the corpus |
-| judge against the real `complete()` | untested: `biorag/common/llm.py` does not exist yet |
+| `records.py` (RunRecord JSONL), `benchmark.py`, `judge.py`, `metrics.py`, `tables.py` | built, tested |
+| `baselines.py` (`run_no_retrieval`, `run_bm25`) | built; same `answer()` and `build_context` as the KG runs; tested on the fixture |
+| `build_benchmark.py` (questions, `streams.json`, `splits.json`) | built; dry run gives 145 questions over 25 topics |
+| PubMedQA anchor set (`bench/anchor/`) | not built (optional; not in the spec) |
 
-## Needs from others
+Changes made while integrating:
+- `evaluate` / `score_run` default to `$BIORAG_RUNS` (the directory the harness writes), not a fixed `runs/`.
+- A run in which no question has hits (the no-retrieval baseline) scores 0 on every retrieval metric instead of
+  crashing ranx.
+- The judge resolves its model through `llm.model_for("judge", cfg)`, so `BIORAG_LLM_MODEL=mock` reaches it, and
+  a malformed judge reply counts as incorrect.
+- The harness loads questions with `load_benchmark(cfg.bench.stream, cfg.bench.dir)`.
 
-If any of these will differ from what is written here, tell Person 4 before building on it.
+## Building the benchmark
 
-- **Person 5:**
-  - `biorag/common/llm.py` with `complete(...)` per the spec; `json=True` must return a JSON string.
-  - Where `answer(query, context, qid, cfg)` lives (the baselines must call the same function as the KG runs).
-  - A harness that follows the next section (stream order, `records.py`, `config.yaml` written before `evaluate`).
-  - Real model names in `configs/default.yaml`. Proposed: answer and extract = Haiku 5.5, judge and draft = Sonnet 5.5.
-- **Person 1:**
-  - `biorag.data.corpus` (`get`, `ids`, `sample`), `bm25_search`, `seed_kg.parquet`, `concepts.parquet`, `relations.json`.
-  - Until then, the three files from the shared Drive: `corpus.jsonl`, `primekg_to_cui.csv`, `primekg_edges_cui.tsv`.
-  - The final corpus format and ID scheme (`corpus.parquet`, `PMID:...`, `PMC...#pN`).
-  - The PubMedQA anchor PMIDs added to the corpus (Person 4 will send the list).
-- **Person 2:** merge `forward-path` (the BM25 baseline reuses `build_context`), and later read `bench/splits.json`
-  in `eval_linking` instead of the first 30 questions.
-- **Person 3:** `results/layer_stats.csv` as the spec describes. Suggestion for `coverage`: count only edges with
-  `doc_ids`. PrimeKG already has edges for almost every concept, so counting seed edges makes every query a hit and
-  the reverse path never fires.
+```bash
+python -m biorag.eval.build_benchmark            # Sonnet drafts the wording; --draft template for no LLM
+```
+
+Every question is a 2-hop chain through the seed KG whose answer is the middle (bridge) entity:
+
+| template | chain | question shape |
+| --- | --- | --- |
+| t1 | D1 -indication_rev-> **X** -contraindication-> D2 | drug for D1 but contraindicated in D2 |
+| t2 | D -indication_rev-> **X** -drug_effect-> E | drug for D that causes E |
+| t3 | D -off-label use_rev-> **X** -indication-> D2 | drug indicated for D2, used off-label for D |
+| t4 | X -indication-> **D** -disease_phenotype_positive-> P | disease treated by X presenting with P |
+
+A chain is kept only if its answer is unique in the seed KG and each hop has a corpus document naming both of its
+entities (found with BM25, then a name match); those two documents are the gold evidence, so `all_hops_recall@10`
+asks for both. Topics are the 25 diseases with the most indications and corpus coverage; `questions.jsonl` is in
+topic order (the clustered stream), `streams.json` holds a seeded shuffle, and `splits.json` a 30-question dev
+split stratified by template. Aliases come from the concept's PrimeKG synonyms plus the drafting model.
 
 ## For Person 5 (harness)
 
@@ -58,8 +66,8 @@ evaluate(cfg.exp_id)   # {"recall@5", "recall@10", "ndcg@10", "all_hops_recall@1
 concept IDs (even positions, `UMLS:C...`) and relations (odd positions, names from `relations.json`).
 A `_rev` suffix on a relation means the edge is walked backwards, e.g.
 `["UMLS:C0011860", "indication_rev", "UMLS:C0025598", "drug_effect", "UMLS:C0001128"]`.
-`bench/splits.json` will list ~30 stratified dev qids for threshold tuning; the first 30 by `stream_idx` are
-all one or two diseases once the stream is clustered, so use the split instead.
+`eval_linking` reads `bench/splits.json["dev"]` (done). Because the answer is the unnamed middle concept,
+it tunes the threshold on recall of the two named endpoints.
 
 ## Files
 

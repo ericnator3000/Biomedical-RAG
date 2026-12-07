@@ -133,7 +133,8 @@ def test_cache():
         )
     )
 
-    # Original spec: an existing edge provides coverage.
+    # Original spec (kg.coverage: any): an existing edge provides coverage.
+    kg.require_document_evidence = False
     assert coverage(kg, [A, B]).hit
 
     assert coverage(
@@ -142,7 +143,7 @@ def test_cache():
 
     assert not coverage(kg, []).hit
 
-    # Person 4's proposed document-backed policy.
+    # Default (kg.coverage: docs): only document-backed edges count.
     kg.require_document_evidence = True
 
     assert not coverage(kg, [A]).hit

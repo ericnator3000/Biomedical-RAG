@@ -60,31 +60,71 @@ def test_run_query_with_real_forward_path(tmp_path, monkeypatch, strategy, verif
                                     for lab in rec.claim_labels)
 
 
-def test_done_checklist_fixture_run(tmp_path, monkeypatch):
-    """Spec checklist: `python -m biorag.pipeline.run configs/default.yaml` finishes on the
-    shared fixture and writes one RunRecord per question with non-zero cost.
-
-    Uses every real module, the Person 1 fixture in tests/fixtures/ and the mock LLM.
-    Skips while any module still raises NotImplementedError.
-    """
+def _fixture_env(tmp_path, monkeypatch, **cfg):
+    """Point the harness at tests/fixtures (data + 3-question bench) with the mock LLM."""
     from pathlib import Path
 
-    from biorag.pipeline import run as run_mod
+    import yaml
 
     fixtures = Path(__file__).resolve().parents[1] / "fixtures"
-    if not (fixtures / "seed_kg.parquet").exists():
-        pytest.skip("Person 1's tests/fixtures/seed_kg.parquet has not landed")
     monkeypatch.setenv("BIORAG_DATA", str(fixtures))
     monkeypatch.setenv("BIORAG_RUNS", str(tmp_path / "runs"))
     monkeypatch.setenv("BIORAG_LLM_MODEL", "mock")
     monkeypatch.setenv("BIORAG_LLM_CACHE", "0")
+    from biorag.data import corpus, retrieval
+    corpus.reset()
+    retrieval.reset()
+    path = tmp_path / f"{cfg['exp_id']}.yaml"
+    path.write_text(yaml.safe_dump({"bench": {"dir": str(fixtures / "bench"), "stream": "clustered"}, **cfg}))
     cost.reset()
-    try:
-        run_mod.main([str(config.DEFAULT_PATH)])
-    except NotImplementedError as e:
-        pytest.skip(f"not implemented yet: {e}")
-    recs = read_records(run_dir("default") / "records.jsonl")
-    from biorag.eval.benchmark import load_benchmark
+    return path
 
-    assert len(recs) == len(load_benchmark())
+
+@pytest.mark.models
+@pytest.mark.parametrize("strategy", ["naive", "ppr"])
+def test_done_checklist_fixture_run(tmp_path, monkeypatch, strategy):
+    """Spec checklist: the harness finishes on the shared fixture with every real module
+    (SapBERT/scispaCy linker, MedCPT, KGStore, extractor, verifier, metrics; mock LLM) and
+    writes one RunRecord per question with non-zero cost."""
+    import json
+
+    from biorag.forward import backend as backend_mod
+    from biorag.forward import linker as linker_mod
+    from biorag.pipeline import run as run_mod
+
+    linker_mod.set_linker(None)
+    backend_mod.set_backend(None)
+    path = _fixture_env(tmp_path, monkeypatch, exp_id=f"fixture_{strategy}", forward={"strategy": strategy, "k": 5})
+    try:
+        assert run_mod.main([str(path)]) == 0
+    finally:
+        linker_mod.set_linker(None)
+        backend_mod.set_backend(None)
+    out = run_dir(f"fixture_{strategy}")
+    recs = read_records(out / "records.jsonl")
+    assert [r.qid for r in recs] == ["q0001", "q0002", "q0003"]
+    assert all(len(r.hits) == 5 for r in recs)
     assert all(sum(r.cost.values()) > 0 for r in recs)
+    assert set(json.loads((out / "metrics.json").read_text())) >= {"recall@10", "answer_acc"}
+    assert (out / "kg_final.parquet").exists()
+
+
+@pytest.mark.parametrize("mode", ["none", "bm25"])
+def test_baselines_on_fixture(tmp_path, monkeypatch, mode):
+    import json
+
+    from biorag.forward import backend as backend_mod
+    from biorag.pipeline import run as run_mod
+
+    backend_mod.set_backend(None)
+    path = _fixture_env(tmp_path, monkeypatch, exp_id=f"base_{mode}", retrieval={"mode": mode})
+    try:
+        assert run_mod.main([str(path)]) == 0
+    finally:
+        backend_mod.set_backend(None)
+    out = run_dir(f"base_{mode}")
+    recs = read_records(out / "records.jsonl")
+    assert len(recs) == 3 and all(r.cost["llm_calls"] > 0 for r in recs)
+    assert all(len(r.hits) == (0 if mode == "none" else 10) for r in recs)
+    metrics = json.loads((out / "metrics.json").read_text())
+    assert (metrics["recall@10"] == 0.0) if mode == "none" else (metrics["recall@10"] > 0.5)

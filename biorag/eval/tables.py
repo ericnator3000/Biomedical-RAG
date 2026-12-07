@@ -27,7 +27,7 @@ def _bootstrap_ci(values: np.ndarray, rng: np.random.Generator) -> tuple[float, 
     return float(lo), float(hi)
 
 
-def build_tables(exp_ids: list[str], runs_dir: str | Path = RUNS_DIR,
+def build_tables(exp_ids: list[str], runs_dir: str | Path | None = RUNS_DIR,
                  results_dir: str | Path = RESULTS_DIR) -> None:
     summary, over_time = [], []
     for exp_id in exp_ids:

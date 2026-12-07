@@ -14,12 +14,7 @@ import os
 import numpy as np
 import pandas as pd
 
-try:
-    from .paths import data_dir
-except ImportError:  # run as a plain script (e.g. in Colab)
-    def data_dir():
-        from pathlib import Path
-        return Path(os.environ.get("BIORAG_DATA", "data_local"))
+from biorag.common.paths import data_dir
 
 MODEL = "ncbi/MedCPT-Article-Encoder"
 

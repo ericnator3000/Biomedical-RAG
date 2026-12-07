@@ -126,6 +126,9 @@ def _claude_provider(prompt, model, temperature, json):
     kwargs = {}
     if json:
         kwargs["system"] = _JSON_INSTRUCTION
+    effort = effort_for(_mock_role)
+    if effort:
+        kwargs["output_config"] = {"effort": effort}
     resp = _anthropic_client.messages.create(
         model=model,
         max_tokens=MAX_TOKENS,
@@ -136,6 +139,17 @@ def _claude_provider(prompt, model, temperature, json):
         raise LLMError(f"{model} declined the request (request id {resp._request_id})")
     text = "".join(b.text for b in resp.content if b.type == "text")
     return text, resp.usage.input_tokens, resp.usage.output_tokens
+
+
+# Claude effort per role (adaptive thinking is on by default on Haiku 5.5 / Sonnet 5.5). Extraction is
+# high-volume and simple, so it runs at low effort; other roles keep the model default.
+# Override with $BIORAG_LLM_EFFORT_<ROLE>, e.g. BIORAG_LLM_EFFORT_ANSWER=low ("default" = model default).
+EFFORT = {"extract": "low"}
+
+
+def effort_for(role: str) -> str | None:
+    e = os.environ.get(f"BIORAG_LLM_EFFORT_{role.upper()}", EFFORT.get(role))
+    return None if e in (None, "", "default") else e
 
 
 _JSON_INSTRUCTION = ("Reply with a single valid JSON value and nothing else: "

@@ -19,9 +19,10 @@ Return JSON: {{"correct": 0 or 1}}"""
 
 
 def is_correct(question: Question, answer: str, cfg) -> bool:
-    from biorag.common.llm import complete  # Person 5's module; imported lazily so this one loads without it
+    from biorag.common.llm import complete, model_for  # imported lazily so this module loads without it
 
     prompt = PROMPT.format(question=question.question, answer=question.answer,
                            aliases="; ".join(question.aliases) or "none", candidate=answer)
-    reply = complete(prompt, role="judge", model=cfg.llm.judge_model, json=True)
-    return json.loads(reply)["correct"] == 1
+    reply = complete(prompt, role="judge", model=model_for("judge", cfg), json=True)  # honours $BIORAG_LLM_MODEL
+    verdict = json.loads(reply)
+    return isinstance(verdict, dict) and verdict.get("correct") in (1, "1", True)

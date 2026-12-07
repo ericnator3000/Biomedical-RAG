@@ -73,13 +73,20 @@ def build_kg(cfg):
     pop = cfg.kg.population
     path = OFFLINE_KG if pop == "offline" else cfg.kg.seed_path
     kg = KGStore.load(str(data_path(path)))
+    if hasattr(kg, "configure"):
+        kg.configure(cfg)  # this run's layers, promotion threshold, coverage rule, fan-out cap
     if pop == "random":
         _mod("biorag.kg.reverse").populate_random(kg, int(cfg.kg.random_docs), int(cfg.seed), OFFLINE_QID)
     return kg
 
 
-def load_questions(limit: int | None = None):
-    qs = sorted(_mod("biorag.eval.benchmark").load_benchmark(), key=lambda q: q.stream_idx)
+def load_questions(limit: int | None = None, cfg=None):
+    bench = _mod("biorag.eval.benchmark")
+    if cfg is not None and cfg.get("bench"):
+        qs = bench.load_benchmark(cfg.bench.stream, cfg.bench.dir)
+    else:
+        qs = bench.load_benchmark()
+    qs = sorted(qs, key=lambda q: q.stream_idx)
     idx = [q.stream_idx for q in qs]
     if len(set(idx)) != len(idx):
         raise ValueError("benchmark has duplicate stream_idx values")
@@ -90,7 +97,7 @@ def _run_kg(cfg, out, limit, log) -> int:
     from biorag.pipeline.run_query import run_query
 
     kg = build_kg(cfg)
-    questions = load_questions(limit)
+    questions = load_questions(limit, cfg)
     chash = config_mod.config_hash(cfg)
     log(f"KG loaded {kg.size()}; {len(questions)} questions")
     with RecordWriter(out / "records.jsonl") as w:
@@ -122,10 +129,9 @@ def run_experiment(cfg, limit: int | None = None, log=print) -> dict:
     try:
         mode = cfg.retrieval.mode
         log(f"exp_id={exp_id} mode={mode} -> {out}")
-        if mode == "none":
-            _mod("biorag.eval.baselines").run_no_retrieval(cfg)
-        elif mode == "bm25":
-            _mod("biorag.eval.baselines").run_bm25(cfg)
+        if mode in ("none", "bm25"):
+            fn = getattr(_mod("biorag.eval.baselines"), "run_no_retrieval" if mode == "none" else "run_bm25")
+            fn(cfg, limit=limit) if limit else fn(cfg)
         else:
             _run_kg(cfg, out, limit, log)
         cost.dump(out / "cost.json")
