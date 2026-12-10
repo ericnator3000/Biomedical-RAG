@@ -42,7 +42,7 @@ def test_unset_model_raises_and_env_override_wins(monkeypatch):
     monkeypatch.delenv("BIORAG_LLM_MODEL", raising=False)
     with pytest.raises(llm.LLMError, match="answer_model"):
         llm.model_for("answer", config.load(overrides={"llm": {"answer_model": "TBD"}}))
-    assert llm.model_for("answer", config.load()) == "claude-haiku-5-5"  # default.yaml
+    assert llm.model_for("answer", config.load()) == "gpt-6-luna"  # default.yaml
     monkeypatch.setenv("BIORAG_LLM_MODEL", "mock")
     assert llm.model_for("answer", config.load()) == "mock"
 
@@ -265,3 +265,15 @@ def test_roles_can_mix_providers(monkeypatch):
     cfg = config.load(overrides={"llm": {"answer_model": "gpt-6.1-terra", "judge_model": "gemini-4-hydrogen"}})
     assert llm._provider(llm.model_for("answer", cfg)) is llm._openai_provider
     assert llm._provider(llm.model_for("judge", cfg)) is llm._gemini_provider
+
+
+def test_openai_spending_cap(tmp_path, monkeypatch):
+    monkeypatch.setenv("BIORAG_DATA", str(tmp_path))
+    monkeypatch.setenv("BIORAG_LLM_MAX_USD", "1")
+    llm._check_budget("gpt-6-luna")
+    llm._add_spend("gpt-6.1-terra", 500_000, 100_000)  # $0.50 + $0.50
+    assert llm.spent_usd() == pytest.approx(1.0)
+    with pytest.raises(llm.LLMError, match="cap reached"):
+        llm._check_budget("gpt-6-luna")
+    with pytest.raises(llm.LLMError, match="no entry"):
+        llm._check_budget("gpt-unknown")

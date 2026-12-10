@@ -23,7 +23,7 @@ Changes made while integrating:
 ## Building the benchmark
 
 ```bash
-python -m biorag.eval.build_benchmark            # Sonnet drafts the wording; --draft template for no LLM
+python -m biorag.eval.build_benchmark            # the draft model writes the wording; --draft template for no LLM
 ```
 
 Every question is a 2-hop chain through the seed KG whose answer is the middle (bridge) entity:

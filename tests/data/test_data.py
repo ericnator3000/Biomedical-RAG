@@ -80,3 +80,16 @@ def test_concepts_and_seed_kg_have_spec_columns():
     relations = json.loads((FIXTURES / "relations.json").read_text())
     assert set(seed.relation) <= set(relations)
     assert set(seed["head"]) | set(seed["tail"]) <= set(concepts.concept_id)
+
+
+def test_heldout_drops_every_edge_between_hop_concepts():
+    import pyarrow as pa
+
+    from biorag.common.schema import Question
+    from biorag.data.build_heldout_kg import drop_pairs, hop_pairs
+
+    q = Question("q0001", "?", "X", [], [], ["D", "indication_rev", "X", "drug_effect", "E"], "t2", 0)
+    t = pa.table({"head": ["X", "X", "E", "X", "D"], "relation": ["indication", "drug_effect", "other", "r", "r"],
+                  "tail": ["D", "E", "X", "Z", "E"]})
+    assert drop_pairs(t, hop_pairs([q])).to_pylist() == [{"head": "X", "relation": "r", "tail": "Z"},
+                                                        {"head": "D", "relation": "r", "tail": "E"}]

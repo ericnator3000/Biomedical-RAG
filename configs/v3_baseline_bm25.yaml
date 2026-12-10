@@ -1,0 +1,3 @@
+exp_id: v3_baseline_bm25
+retrieval: {mode: bm25}
+bench: {dir: bench_v3}

@@ -1,0 +1,3 @@
+exp_id: v3_heldout_twice
+kg: {seed_path: seed_kg_heldout_v3.parquet}
+bench: {dir: bench_v3_twice}

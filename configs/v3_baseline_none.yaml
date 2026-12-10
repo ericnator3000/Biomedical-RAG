@@ -1,0 +1,3 @@
+exp_id: v3_baseline_none
+retrieval: {mode: none}
+bench: {dir: bench_v3}

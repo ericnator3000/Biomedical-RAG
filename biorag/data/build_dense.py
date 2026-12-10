@@ -2,7 +2,7 @@
 
 Embeds [title, text] per corpus row (max 512 tokens, CLS vector). Use --reuse to copy vectors from an
 earlier embedding run (embeddings.npy + pmids.json keyed by bare PMID) for "PMID:<n>" rows, so only
-rows without a vector (the PMC chunks) are encoded. Runs on cuda (fp16) / mps / cpu; ~25 min on a Colab T4.
+rows without a vector (the PMC chunks) are encoded. Runs on cuda / xpu (Intel; both fp16) / mps / cpu; ~25 min on a Colab T4.
 Resumable: encoded chunks are saved under <out>/dense_parts/ and skipped on re-run.
 
 Usage: python -m biorag.data.build_dense [--corpus ...] [--out $BIORAG_DATA] [--reuse DIR_WITH_embeddings.npy+pmids.json]
@@ -22,10 +22,11 @@ MODEL = "ncbi/MedCPT-Article-Encoder"
 def encode_rows(titles, texts, batch_size=64, device=None):
     import torch
     from transformers import AutoModel, AutoTokenizer
-    device = device or ("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
+    device = device or ("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available()
+                        else "xpu" if torch.xpu.is_available() else "cpu")
     tok = AutoTokenizer.from_pretrained(MODEL)
     model = AutoModel.from_pretrained(MODEL).to(device).eval()
-    if device == "cuda":
+    if device in ("cuda", "xpu"):
         model = model.half()
     out = []
     order = np.argsort([len(t) for t in texts])  # length-sort to cut padding

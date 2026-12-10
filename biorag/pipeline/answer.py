@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from biorag.common import llm
 
-ANSWER_PROMPT_VERSION = "a1"
+ANSWER_PROMPT_VERSION = "a2"
 
 _WITH_CONTEXT = """You are a biomedical expert answering a question from the evidence below.
 
@@ -14,8 +14,13 @@ Question: {query}
 
 Start with the answer itself (a few words naming the drug, disease, gene or other entity).
 Then write one or two sentences stating the facts that connect the question to the answer,
-naming each entity explicitly. Use the evidence when it is relevant; if it is not, answer
-from your own knowledge.
+naming each entity explicitly.
+
+The evidence is incomplete and much of it may be irrelevant. In the knowledge-graph facts,
+"indication" means the drug treats the disease; "contraindication" means the drug must not be
+used in it, so it is never evidence that the drug treats or causes that disease. Use the
+evidence only where it states what the question asks. If it does not, ignore it and give the
+best answer from your own knowledge. Always name an answer that fits every part of the question.
 
 Answer:"""
 

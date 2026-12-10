@@ -1,0 +1,2 @@
+exp_id: heldout
+kg: {seed_path: seed_kg_heldout.parquet}     # python -m biorag.data.build_heldout_kg

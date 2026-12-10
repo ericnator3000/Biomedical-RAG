@@ -15,7 +15,7 @@ That document per hop is the question's gold evidence.
 Topics are common diseases with many indications and good corpus coverage. questions.jsonl is in the
 clustered order (topic by topic); streams.json holds a seeded shuffle; splits.json a 30-question dev
 split stratified by template (used to tune the linker threshold).
-The question wording comes from complete(role="draft") (Sonnet), with a template fallback.
+The question wording comes from complete(role="draft"), with a template fallback.
 """
 from __future__ import annotations
 

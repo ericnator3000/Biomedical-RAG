@@ -1,0 +1,3 @@
+exp_id: heldout_twice
+kg: {seed_path: seed_kg_heldout.parquet}
+bench: {dir: bench_v2_twice}     # the first 25 bench_v2 questions, then the same 25 again (qid + _r2)

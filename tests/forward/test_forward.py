@@ -10,8 +10,8 @@ QUESTION = "Which complication of type 2 diabetes is treated by lisinopril?"
 T2DM, LISIN = "UMLS:C0011860", "UMLS:C0065374"
 
 
-def _cfg(strategy, k=5, **fwd):
-    return config.load(overrides={"forward": {"strategy": strategy, "k": k, **fwd}})
+def _cfg(strategy, k=5, fuse_query=False, **fwd):
+    return config.load(overrides={"forward": {"strategy": strategy, "k": k, "fuse_query": fuse_query, **fwd}})
 
 
 @pytest.mark.parametrize("strategy", STRATEGIES)
@@ -111,3 +111,16 @@ def test_expand_without_paths_uses_dense(backend, kg):
     hits, ctx = expand("ibuprofen kidney", [], "rrf", 3, kg=kg, cfg=_cfg("rrf", k=3))
     assert [h.source for h in hits] == ["dense"] * 3
     assert ctx.startswith("Passages:")
+
+
+@pytest.mark.parametrize("strategy", STRATEGIES)
+def test_fuse_query_keeps_k_hits_and_graph_hits(strategy, linker, backend, kg):
+    plain = run(QUESTION, "q0001", kg, _cfg(strategy))
+    fused = run(QUESTION, "q0001", kg, _cfg(strategy, fuse_query=True))
+    assert len(fused.hits) == 5 and len({h.doc_id for h in fused.hits}) == 5
+    assert plain.hits[0].doc_id in {h.doc_id for h in fused.hits}
+
+
+def test_fuse_query_without_paths_mixes_bm25_and_dense(linker, backend, kg):
+    fr = run("How do inhaled corticosteroids help?", "q0002", kg, _cfg("ppr", fuse_query=True))
+    assert len(fr.hits) == 5 and {h.source for h in fr.hits} <= {"bm25", "dense"}

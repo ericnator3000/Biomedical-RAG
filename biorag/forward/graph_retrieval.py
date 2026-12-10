@@ -3,9 +3,11 @@
 PrimeKG 2-hop neighbourhoods around common concepts (diabetes, hypertension) reach tens of
 thousands of paths, so paths are ranked and cut to max_paths:
   1. bridge paths, which touch two or more query concepts, first
-  2. all-trusted before any-learned
-  3. higher mean confidence
-  4. shorter
+  2. paths with a document-backed edge (learned from a passage) next, so what the reverse path
+     learns reaches the context instead of losing to the many undocumented seed edges
+  3. all-trusted before any-learned
+  4. higher mean confidence
+  5. shorter
 """
 from __future__ import annotations
 
@@ -21,9 +23,10 @@ def path_nodes(path: Path) -> set[str]:
 def _rank_key(path: Path, query: set[str]):
     ts = path.triples
     bridge = len(path_nodes(path) & query) >= 2
+    evidenced = any(t.doc_ids for t in ts)
     trusted = all(t.layer == "trusted" for t in ts)
     conf = sum(t.confidence for t in ts) / len(ts)
-    return (not bridge, not trusted, -conf, len(ts))
+    return (not bridge, not evidenced, not trusted, -conf, len(ts))
 
 
 def rank_paths(paths: Iterable[Path], concept_ids: Sequence[str], max_paths: int) -> list[Path]:

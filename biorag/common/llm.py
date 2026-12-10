@@ -115,6 +115,17 @@ def _mock_provider(prompt, model, temperature, json):
     return text, _approx_tokens(prompt), _approx_tokens(text)
 
 
+def _load_env_file() -> None:
+    """Read KEY=VALUE lines from the repo's .env (gitignored); real environment variables win."""
+    f = Path(__file__).resolve().parents[2] / ".env"
+    if not f.exists():
+        return
+    for line in f.read_text(encoding="utf-8-sig").splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and not key.startswith("#"):
+            os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
+
 _anthropic_client = None
 
 
@@ -123,6 +134,7 @@ def _claude_provider(prompt, model, temperature, json):
     import anthropic  # optional dependency
 
     if _anthropic_client is None:
+        _load_env_file()
         _anthropic_client = anthropic.Anthropic(max_retries=4)
     kwargs = {}
     if json:
@@ -159,6 +171,47 @@ _openai_client = None
 _openai_no_temperature: set[str] = set()  # models that rejected the temperature parameter
 
 
+# Optional OpenAI spending cap: $BIORAG_LLM_MAX_USD (e.g. in .env). The running total over every run is kept
+# in $BIORAG_DATA/llm_spend.json; once it reaches the cap, new OpenAI calls raise. Cached replies are free.
+# Calls already in flight can overshoot slightly. This is local only, not a limit on the key.
+OPENAI_PRICES = {"gpt-6-luna": (0.10, 0.50), "gpt-6.1-terra": (1.0, 5.0)}  # USD per 1M input / output tokens
+_spend_lock = threading.Lock()
+
+
+def _max_usd() -> float:
+    return float(os.environ.get("BIORAG_LLM_MAX_USD", "0") or 0)
+
+
+def spent_usd() -> float:
+    f = data_dir() / "llm_spend.json"
+    return float(_json.loads(f.read_text(encoding="utf-8"))["usd"]) if f.exists() else 0.0
+
+
+def _check_budget(name: str) -> None:
+    cap = _max_usd()
+    if cap <= 0:
+        return
+    if name not in OPENAI_PRICES:
+        raise LLMError(f"BIORAG_LLM_MAX_USD is set but {name!r} has no entry in llm.OPENAI_PRICES")
+    with _spend_lock:
+        spent = spent_usd()
+    if spent >= cap:
+        raise LLMError(f"OpenAI spending cap reached: ${spent:.2f} of ${cap:.2f} (BIORAG_LLM_MAX_USD)")
+
+
+def _add_spend(name: str, tokens_in: int, tokens_out: int) -> None:
+    if _max_usd() <= 0:
+        return
+    p_in, p_out = OPENAI_PRICES[name]
+    with _spend_lock:
+        usd = spent_usd() + (tokens_in * p_in + tokens_out * p_out) / 1e6
+        f = data_dir() / "llm_spend.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(_json.dumps({"usd": usd}), encoding="utf-8")
+        os.replace(tmp, f)
+
+
 def _bare(model: str, prefix: str) -> str:
     return model[len(prefix):] if model.startswith(prefix) else model
 
@@ -168,8 +221,10 @@ def _openai_provider(prompt, model, temperature, json):
     import openai  # optional dependency
 
     if _openai_client is None:
+        _load_env_file()
         _openai_client = openai.OpenAI(max_retries=4)  # OPENAI_API_KEY, OPENAI_BASE_URL
     name = _bare(model, "openai:")
+    _check_budget(name)
     kwargs = {}
     if json:
         # JSON mode requires the word "JSON" in the instructions or input
@@ -186,10 +241,12 @@ def _openai_provider(prompt, model, temperature, json):
         _openai_no_temperature.add(name)
         kwargs.pop("temperature")
         resp = _openai_client.responses.create(model=name, input=prompt, **kwargs)
+    usage = resp.usage
+    if usage:
+        _add_spend(name, usage.input_tokens, usage.output_tokens)
     text = resp.output_text
     if not text:
         raise LLMError(f"{name} returned no text (status {getattr(resp, 'status', None)!r})")
-    usage = resp.usage
     # output_tokens includes reasoning tokens, which are billed as output
     return text, (usage.input_tokens if usage else 0), (usage.output_tokens if usage else 0)
 
@@ -236,6 +293,7 @@ def _gemini_provider(prompt, model, temperature, json):
     from google.genai import types
 
     if _gemini_client is None:
+        _load_env_file()
         _gemini_client = genai.Client()  # GEMINI_API_KEY (or GOOGLE_API_KEY)
     name = _bare(model, "gemini:")
     config = types.GenerateContentConfig(  # no temperature: deprecated on Gemini

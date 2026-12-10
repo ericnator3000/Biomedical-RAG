@@ -44,6 +44,14 @@ def test_max_paths_prunes_hub():
     assert out[1].triples[0].confidence == 0.999  # then by confidence
 
 
+def test_document_backed_paths_rank_before_undocumented():
+    q = ["UMLS:A", "UMLS:B"]
+    seed = Path([Triple("UMLS:A", "indication", "UMLS:B", layer="trusted", source="primekg")])
+    learned = Path([Triple("UMLS:A", "drug_effect", "UMLS:B", doc_ids=["PMID:1"], confidence=0.5)])
+    other = Path([Triple("UMLS:A", "drug_effect", "UMLS:C", doc_ids=["PMID:2"])])
+    assert rank_paths([other, seed, learned], q, max_paths=3) == [learned, seed, other]  # bridge first
+
+
 def test_text_helpers(kg):
     p = Path([Triple(T2DM, "complication", NEPH), Triple(LISIN, "indication", NEPH)])
     assert path_to_text(p, kg) == ("type 2 diabetes mellitus complication diabetic nephropathy; "

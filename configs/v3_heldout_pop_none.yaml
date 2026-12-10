@@ -1,0 +1,3 @@
+exp_id: v3_heldout_pop_none
+kg: {seed_path: seed_kg_heldout_v3.parquet, population: none}
+bench: {dir: bench_v3}

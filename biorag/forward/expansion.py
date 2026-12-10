@@ -10,6 +10,11 @@ Every strategy returns exactly k hits (fewer only if the corpus is smaller): gap
 filled from dense_search(query) so downstream code never sees a short list. Early in the
 query stream seed PrimeKG edges carry no doc_ids, so ppr leans on that backfill until the
 reverse path has attached documents to edges.
+
+With forward.fuse_query (default on) the strategy's hits are fused by RRF with plain BM25 and
+dense searches on the question. On bench_v2 the graph hits alone ranked fewer gold papers than
+BM25 (recall@10 0.28-0.41 vs 0.48, worst once the KG had learned edges); fused, graph hits can
+only add papers, not push the question's own matches out of the top k.
 """
 from __future__ import annotations
 
@@ -132,6 +137,20 @@ def _ppr(query, paths, k, kg, cfg, concepts, backend):
 _DISPATCH = {"naive": _naive, "append": _append, "rrf": _rrf, "ppr": _ppr}
 
 
+def fuse_with_query(hits: Sequence[Hit], query: str, k: int, backend, rrf_k: int = 60) -> list[Hit]:
+    """RRF of the strategy's hits with bm25_search and dense_search on the question (2k each).
+
+    Each hit keeps the source of the first list it appears in (graph hits first), so hit.source
+    still says where a document came from.
+    """
+    lists = [list(hits), backend.bm25_search(query, 2 * k), backend.dense_search(query, 2 * k)]
+    source = {}
+    for lst in lists:
+        for h in lst:
+            source.setdefault(h.doc_id, h.source)
+    return [Hit(h.doc_id, h.score, source[h.doc_id]) for h in rrf_fuse(lists, rrf_k)]
+
+
 # --------------------------------------------------------------------------- context
 
 
@@ -178,6 +197,8 @@ def expand(query: str, paths: Sequence[Path], strategy: str, k: int, *, kg, cfg,
         raise ValueError(f"unknown forward.strategy {strategy!r}; expected one of {STRATEGIES}")
     backend = get_backend()
     raw = _DISPATCH[strategy](query, list(paths), k, kg, cfg, list(concepts), backend) if paths else []
+    if cfg.forward.get("fuse_query", False):
+        raw = fuse_with_query(raw, query, k, backend, int(cfg.forward.get("rrf_k", 60)))
     hits = _fill(raw, query, k, backend)
     context = build_context(paths, hits, kg, int(cfg.forward.max_context_tokens),
                             int(cfg.forward.get("max_fact_lines", 30)), backend)

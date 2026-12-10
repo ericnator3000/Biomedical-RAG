@@ -20,6 +20,9 @@ Every run uses `default.yaml` except for the one setting it changes.
 | `pop_none` | `kg.population: none` | seed KG only, never grows |
 | `pop_offline` | `kg.population: offline` | ceiling: KG built from the whole corpus up front |
 | `pop_random` | `kg.population: random` | same budget, random docs instead of query-driven |
+| `heldout`, `heldout_pop_none` | `kg.seed_path`: seed KG without the benchmark's own facts (and `population: none`) | does learning help when the answer is not already in the graph? |
+| `heldout_twice` | `heldout` on `bench_v2_twice`: 25 questions, then the same 25 again (`_r2`) | does what was learned help the second time? |
+| `v3_*` | the same runs on `bench_v3` (80 questions; held-out KG `seed_kg_heldout_v3.parquet` from `build_heldout_kg --bench bench_v3 --out seed_kg_heldout_v3.parquet`) | bigger benchmark |
 | `verifier_flag_all` | `verifier: flag_all` | naive verifier baseline |
 | `verifier_cooccur` | `verifier: cooccur` | co-occurrence verifier baseline |
 
