@@ -1,0 +1,3 @@
+exp_id: v3_baseline_fusion
+retrieval: {mode: fusion}     # BM25 + dense RRF, no KG: the control for fuse_query
+bench: {dir: bench_v3}

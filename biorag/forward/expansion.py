@@ -24,7 +24,7 @@ from typing import Sequence
 import networkx as nx
 import numpy as np
 
-from biorag.common.schema import Hit, Path
+from biorag.common.schema import Hit, Path, article_id
 from biorag.forward.backend import get_backend
 from biorag.forward.graph_retrieval import path_to_text, relation_text, triple_text, unique_triples
 
@@ -158,12 +158,24 @@ def _n_tokens(text: str) -> int:
     return int(len(text.split()) * _TOKENS_PER_WORD) + 1
 
 
+def _fact_line(t, kg, mark_learned: bool) -> str:
+    line = f"- {triple_text(t, kg)}"
+    if mark_learned and t.layer == "learned":
+        n = len({article_id(d) for d in t.doc_ids})
+        line += f" (learned from {n} paper{'s' if n != 1 else ''}, unverified)"
+    return line
+
+
 def build_context(paths: Sequence[Path], hits: Sequence[Hit], kg, max_tokens: int, max_fact_lines: int = 30,
-                  backend=None) -> str:
-    """KG facts first (they are short and dense), then passages in rank order, within budget."""
+                  backend=None, mark_learned: bool = False) -> str:
+    """KG facts first (they are short and dense), then passages in rank order, within budget.
+
+    mark_learned (forward.mark_learned) tags facts still in the learned layer with their paper count,
+    so the answer model can tell a single-paper extraction from a PrimeKG or promoted fact.
+    """
     backend = backend or get_backend()
     parts, used = [], 0
-    facts = [f"- {triple_text(t, kg)}" for t in unique_triples(paths)[:max_fact_lines]]
+    facts = [_fact_line(t, kg, mark_learned) for t in unique_triples(paths)[:max_fact_lines]]
     if facts:
         block = "Knowledge graph facts:\n" + "\n".join(facts)
         parts.append(block)
@@ -201,5 +213,6 @@ def expand(query: str, paths: Sequence[Path], strategy: str, k: int, *, kg, cfg,
         raw = fuse_with_query(raw, query, k, backend, int(cfg.forward.get("rrf_k", 60)))
     hits = _fill(raw, query, k, backend)
     context = build_context(paths, hits, kg, int(cfg.forward.max_context_tokens),
-                            int(cfg.forward.get("max_fact_lines", 30)), backend)
+                            int(cfg.forward.get("max_fact_lines", 30)), backend,
+                            bool(cfg.forward.get("mark_learned", False)))
     return hits, context

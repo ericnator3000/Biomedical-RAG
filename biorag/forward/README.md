@@ -42,6 +42,9 @@ fr = run(question, qid, kg, cfg)   # ForwardResult(entities, paths, hits, contex
 | `rrf_max_paths` / `rrf_k` | 20 / 60 | per-path searches fused by RRF |
 | `ppr_alpha` | 0.85 | PageRank damping |
 | `max_context_tokens` / `max_fact_lines` | 3000 / 30 | context budget |
+| `fuse_query` | true | RRF the strategy's hits with BM25 + dense on the question (control: `retrieval.mode: fusion`) |
+| `evidence_first` | promoted | rank paths with doc-backed edges first: `promoted` (corroborated by >= 2 articles), `all` (any, even one paper), `off` |
+| `mark_learned` | false | tag unpromoted learned facts in the context as `(learned from N papers, unverified)` |
 
 Experiment configs: `configs/fwd_{naive,append,rrf,ppr}.yaml`.
 

@@ -107,6 +107,20 @@ def test_context_budget_and_order(backend, kg):
     assert len(ctx.split()) * 1.3 <= 80 + 10
 
 
+def test_context_marks_unpromoted_learned_facts(backend, kg):
+    from biorag.common.schema import Path, Triple
+
+    learned = Triple(LISIN, "drug_effect", "UMLS:C0002994", doc_ids=["PMC1#p1", "PMC1#p2"], confidence=0.6)
+    promoted = Triple(LISIN, "indication", "UMLS:C0020538", doc_ids=["PMID:1", "PMID:2"], layer="trusted")
+    paths = [Path([learned]), Path([promoted])]
+    plain = build_context(paths, [], kg, max_tokens=500, backend=backend)
+    assert "unverified" not in plain
+    marked = build_context(paths, [], kg, max_tokens=500, backend=backend, mark_learned=True)
+    lines = marked.splitlines()[1:]
+    assert lines[0].endswith("(learned from 1 paper, unverified)")  # two chunks of one article
+    assert "unverified" not in lines[1]  # promoted facts are not tagged
+
+
 def test_expand_without_paths_uses_dense(backend, kg):
     hits, ctx = expand("ibuprofen kidney", [], "rrf", 3, kg=kg, cfg=_cfg("rrf", k=3))
     assert [h.source for h in hits] == ["dense"] * 3

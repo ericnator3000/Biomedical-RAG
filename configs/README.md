@@ -23,6 +23,13 @@ Every run uses `default.yaml` except for the one setting it changes.
 | `heldout`, `heldout_pop_none` | `kg.seed_path`: seed KG without the benchmark's own facts (and `population: none`) | does learning help when the answer is not already in the graph? |
 | `heldout_twice` | `heldout` on `bench_v2_twice`: 25 questions, then the same 25 again (`_r2`) | does what was learned help the second time? |
 | `v3_*` | the same runs on `bench_v3` (80 questions; held-out KG `seed_kg_heldout_v3.parquet` from `build_heldout_kg --bench bench_v3 --out seed_kg_heldout_v3.parquet`) | bigger benchmark |
+| `v3_baseline_fusion` | `retrieval.mode: fusion` (BM25 + dense RRF, no KG) | control: does the graph add anything beyond the search that `fuse_query` mixes in? |
+| `v3_default_nofuse`, `v3_heldout_nofuse`, `v3_fwd_{naive,append,rrf,ppr}_nofuse` | `forward.fuse_query: false` | graph retrieval on its own; the strategy comparison without the shared fused search |
+| `v3_heldout_evall`, `v3_heldout_evoff` | `forward.evidence_first: all` / `off` (default `promoted`) | does ranking single-paper learned facts first explain "learning hurts"? `evall` reproduces the samik-5 runs |
+| `v3_heldout_marked` | `forward.mark_learned: true` | does labelling unverified learned facts in the context help? |
+
+Compare any two finished runs with `python -m biorag.eval.compare A B` (McNemar p for answers, paired bootstrap
+CIs for answers and recall); add `--b-suffix _r2` to use the second pass of a `*_twice` run.
 | `verifier_flag_all` | `verifier: flag_all` | naive verifier baseline |
 | `verifier_cooccur` | `verifier: cooccur` | co-occurrence verifier baseline |
 

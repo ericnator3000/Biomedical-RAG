@@ -1,0 +1,3 @@
+exp_id: v3_fwd_rrf_nofuse
+forward: {strategy: rrf, fuse_query: false}
+bench: {dir: bench_v3}

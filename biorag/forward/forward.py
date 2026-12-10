@@ -19,7 +19,8 @@ def run(query: str, qid: str, kg, cfg) -> ForwardResult:
     with cost.timer(qid, "forward"):
         entities = linker_mod.get_linker(cfg).link(query)
         concepts = list(dict.fromkeys(e.concept_id for e in entities))
-        paths = get_paths(kg, concepts, hops=2, layers=list(fwd.layers), max_paths=int(fwd.max_paths))
+        paths = get_paths(kg, concepts, hops=2, layers=list(fwd.layers), max_paths=int(fwd.max_paths),
+                          evidence_first=fwd.get("evidence_first", "promoted"))
         # No concepts or no paths -> expand() falls back to dense_search on the raw query.
         hits, context = expand(query, paths, fwd.strategy, int(fwd.k), kg=kg, cfg=cfg,
                                concepts=concepts, qid=qid)

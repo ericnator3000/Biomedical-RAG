@@ -1,0 +1,3 @@
+exp_id: v3_fwd_append_nofuse
+forward: {strategy: append, fuse_query: false}
+bench: {dir: bench_v3}

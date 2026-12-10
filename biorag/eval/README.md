@@ -8,7 +8,8 @@ The questions every run answers, and the code that scores every run. Scoring rea
 | Piece | State |
 | --- | --- |
 | `records.py` (RunRecord JSONL), `benchmark.py`, `judge.py`, `metrics.py`, `tables.py` | built, tested |
-| `baselines.py` (`run_no_retrieval`, `run_bm25`) | built; same `answer()` and `build_context` as the KG runs; tested on the fixture |
+| `baselines.py` (`run_no_retrieval`, `run_bm25`, `run_fusion`) | built; same `answer()` and `build_context` as the KG runs; tested on the fixture |
+| `compare.py` (paired McNemar + bootstrap CIs between two runs) | built, tested |
 | `build_benchmark.py` (questions, `streams.json`, `splits.json`) | built; dry run gives 145 questions over 25 topics |
 | PubMedQA anchor set (`bench/anchor/`) | not built (optional; not in the spec) |
 
@@ -19,6 +20,20 @@ Changes made while integrating:
 - The judge resolves its model through `llm.model_for("judge", cfg)`, so `BIORAG_LLM_MODEL=mock` reaches it, and
   a malformed judge reply counts as incorrect.
 - The harness loads questions with `load_benchmark(cfg.bench.stream, cfg.bench.dir)`.
+
+## Comparing two runs
+
+```bash
+python -m biorag.eval.compare v3_heldout_pop_none v3_heldout      # learning off vs on
+python -m biorag.eval.compare v3_heldout v3_heldout_twice --b-suffix _r2   # first vs second pass
+```
+
+Prints correct counts, questions fixed and broken, the exact McNemar p over those, and paired bootstrap 95% CIs
+for the accuracy and recall differences; writes `results/compare_<A>_vs_<B>.json`. With 80 questions a gap of
+2-4 answers is within noise (4 fixed / 7 broken: p = 0.55), so report the CI, not just the two accuracies.
+
+`retrieval.mode: fusion` (`run_fusion`) is BM25 + dense RRF with no KG, the same search `forward.fuse_query`
+mixes into the graph runs; compare KG runs against it, not only against plain BM25.
 
 ## Building the benchmark
 

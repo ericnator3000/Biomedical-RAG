@@ -1,7 +1,10 @@
-"""Baselines (spec Person 4 item 4), run by the harness for retrieval.mode none | bm25.
+"""Baselines (spec Person 4 item 4), run by the harness for retrieval.mode none | bm25 | fusion.
 
     run_no_retrieval(cfg)  the answer model alone, no context
     run_bm25(cfg)          BM25 top-k passages as context, no KG
+    run_fusion(cfg)        RRF of BM25 and dense (MedCPT) top-2k, cut to k; no KG. This is exactly the
+                           non-graph half of forward.fuse_query, so it is the control for "does the
+                           graph add anything beyond BM25 + dense?"
 
 Each writes runs/<exp_id>/records.jsonl (one RunRecord per question, stream order) with the same
 answer() call and context builder as the KG runs, so only the retrieval differs.
@@ -50,6 +53,26 @@ def run_bm25(cfg, limit=None) -> None:
 
     def retrieve(q):
         hits = backend.bm25_search(q.question, k)
+        return hits, build_context([], hits, None, int(cfg.forward.max_context_tokens), backend=backend)
+
+    _run(cfg, retrieve, limit)
+
+
+def run_fusion(cfg, limit=None) -> None:
+    from biorag.forward.backend import get_backend
+    from biorag.forward.expansion import build_context, rrf_fuse
+
+    backend = get_backend()
+    k = int(cfg.forward.k)
+    rrf_k = int(cfg.forward.get("rrf_k", 60))
+
+    def retrieve(q):
+        lists = [backend.bm25_search(q.question, 2 * k), backend.dense_search(q.question, 2 * k)]
+        source = {}
+        for lst in lists:
+            for h in lst:
+                source.setdefault(h.doc_id, h.source)
+        hits = [type(h)(h.doc_id, h.score, source[h.doc_id]) for h in rrf_fuse(lists, rrf_k)[:k]]
         return hits, build_context([], hits, None, int(cfg.forward.max_context_tokens), backend=backend)
 
     _run(cfg, retrieve, limit)

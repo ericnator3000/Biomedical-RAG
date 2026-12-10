@@ -1,3 +1,5 @@
+import pytest
+
 from biorag.common.schema import Path, Triple
 from biorag.forward.graph_retrieval import get_paths, path_to_text, rank_paths, unique_triples
 
@@ -44,12 +46,37 @@ def test_max_paths_prunes_hub():
     assert out[1].triples[0].confidence == 0.999  # then by confidence
 
 
-def test_document_backed_paths_rank_before_undocumented():
-    q = ["UMLS:A", "UMLS:B"]
+def _evidence_paths():
     seed = Path([Triple("UMLS:A", "indication", "UMLS:B", layer="trusted", source="primekg")])
     learned = Path([Triple("UMLS:A", "drug_effect", "UMLS:B", doc_ids=["PMID:1"], confidence=0.5)])
+    promoted = Path([Triple("UMLS:A", "contraindication", "UMLS:B", doc_ids=["PMID:3", "PMID:4"],
+                            confidence=0.4, layer="trusted")])
     other = Path([Triple("UMLS:A", "drug_effect", "UMLS:C", doc_ids=["PMID:2"])])
-    assert rank_paths([other, seed, learned], q, max_paths=3) == [learned, seed, other]  # bridge first
+    return seed, learned, promoted, other
+
+
+def test_evidence_first_all_puts_any_document_backed_path_first():
+    q = ["UMLS:A", "UMLS:B"]
+    seed, learned, promoted, other = _evidence_paths()
+    got = rank_paths([other, seed, learned, promoted], q, max_paths=4, evidence_first="all")
+    assert got == [promoted, learned, seed, other]  # bridge, then doc-backed (trusted first), then seed
+
+
+def test_evidence_first_promoted_only_lifts_corroborated_edges():
+    q = ["UMLS:A", "UMLS:B"]
+    seed, learned, promoted, other = _evidence_paths()
+    got = rank_paths([other, seed, learned, promoted], q, max_paths=4)  # default: promoted
+    assert got == [promoted, seed, learned, other]  # a single-paper extraction no longer outranks PrimeKG
+
+
+def test_evidence_first_off_ignores_documents():
+    q = ["UMLS:A", "UMLS:B"]
+    seed, learned, promoted, other = _evidence_paths()
+    got = rank_paths([other, seed, learned, promoted], q, max_paths=4, evidence_first="off")
+    assert got == [seed, promoted, learned, other]  # trusted (by confidence), then learned
+    assert rank_paths([other, seed, learned, promoted], q, max_paths=4, evidence_first=False) == got  # YAML off
+    with pytest.raises(ValueError):
+        rank_paths([seed], q, max_paths=1, evidence_first="sometimes")
 
 
 def test_text_helpers(kg):

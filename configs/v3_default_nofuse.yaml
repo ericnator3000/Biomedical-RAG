@@ -1,0 +1,3 @@
+exp_id: v3_default_nofuse
+forward: {fuse_query: false}  # graph retrieval alone
+bench: {dir: bench_v3}

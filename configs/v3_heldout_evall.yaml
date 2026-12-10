@@ -1,0 +1,4 @@
+exp_id: v3_heldout_evall
+forward: {evidence_first: all}   # samik-5 ranking: any doc-backed (even single-paper) path first
+kg: {seed_path: seed_kg_heldout_v3.parquet}
+bench: {dir: bench_v3}

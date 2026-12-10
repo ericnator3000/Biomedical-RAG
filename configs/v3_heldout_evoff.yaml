@@ -1,0 +1,4 @@
+exp_id: v3_heldout_evoff
+forward: {evidence_first: "off"}   # quoted: bare off is YAML false
+kg: {seed_path: seed_kg_heldout_v3.parquet}
+bench: {dir: bench_v3}

@@ -6,6 +6,7 @@ automatically after the corresponding merge.
 import sys
 
 import pytest
+from pathlib import Path
 
 from biorag.common import config, cost, llm
 from biorag.common.paths import run_dir
@@ -109,19 +110,25 @@ def test_done_checklist_fixture_run(tmp_path, monkeypatch, strategy):
     assert (out / "kg_final.parquet").exists()
 
 
-@pytest.mark.parametrize("mode", ["none", "bm25"])
+@pytest.mark.parametrize("mode", ["none", "bm25", "fusion"])
 def test_baselines_on_fixture(tmp_path, monkeypatch, mode):
     import json
 
+    import numpy as np
+
+    from biorag.data import retrieval
     from biorag.forward import backend as backend_mod
     from biorag.pipeline import run as run_mod
 
     backend_mod.set_backend(None)
     path = _fixture_env(tmp_path, monkeypatch, exp_id=f"base_{mode}", retrieval={"mode": mode})
+    emb = np.load(Path(__file__).resolve().parents[1] / "fixtures" / "dense.npy")
+    retrieval.set_query_encoder(lambda text: emb[len(text) % len(emb)])  # no MedCPT download in fast tests
     try:
         assert run_mod.main([str(path)]) == 0
     finally:
         backend_mod.set_backend(None)
+        retrieval.set_query_encoder(None)
     out = run_dir(f"base_{mode}")
     recs = read_records(out / "records.jsonl")
     assert len(recs) == 3 and all(r.cost["llm_calls"] > 0 for r in recs)

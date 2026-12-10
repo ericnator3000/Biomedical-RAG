@@ -10,8 +10,8 @@ Writes runs/<exp_id>/:
     metrics.json       Person 4's evaluate(exp_id)
 
 Rules (spec): every run loads a fresh KGStore (kg.seed_path; full_kg.parquet for
-population=offline; seed + populate_random for population=random); retrieval.mode none
-and bm25 go through Person 4's baselines; questions run strictly in stream_idx order.
+population=offline; seed + populate_random for population=random); retrieval.mode none,
+bm25 and fusion go through Person 4's baselines; questions run strictly in stream_idx order.
 """
 from __future__ import annotations
 
@@ -31,11 +31,13 @@ from biorag.common.paths import data_path, run_dir
 from biorag.common.records import RecordWriter
 
 ALLOWED = {
-    ("retrieval", "mode"): {"none", "bm25", "kg"},
+    ("retrieval", "mode"): {"none", "bm25", "fusion", "kg"},
     ("forward", "strategy"): {"naive", "append", "rrf", "ppr"},
+    ("forward", "evidence_first"): {"promoted", "all", "off"},
     ("kg", "population"): {"query", "offline", "random", "none"},
     ("verifier",): {"none", "llm", "flag_all", "cooccur"},
 }
+BASELINES = {"none": "run_no_retrieval", "bm25": "run_bm25", "fusion": "run_fusion"}
 OFFLINE_KG = "full_kg.parquet"
 OFFLINE_QID = "offline_build"
 
@@ -53,6 +55,8 @@ def _get(cfg, keys):
 def validate(cfg) -> None:
     for keys, allowed in ALLOWED.items():
         v = _get(cfg, keys)
+        if keys == ("forward", "evidence_first") and v is False:  # YAML reads a bare `off` as false
+            v = "off"
         if v not in allowed:
             raise ValueError(f"{'.'.join(keys)}={v!r}; expected one of {sorted(allowed)}")
     layers = list(cfg.forward.layers)
@@ -129,8 +133,8 @@ def run_experiment(cfg, limit: int | None = None, log=print) -> dict:
     try:
         mode = cfg.retrieval.mode
         log(f"exp_id={exp_id} mode={mode} -> {out}")
-        if mode in ("none", "bm25"):
-            fn = getattr(_mod("biorag.eval.baselines"), "run_no_retrieval" if mode == "none" else "run_bm25")
+        if mode in BASELINES:
+            fn = getattr(_mod("biorag.eval.baselines"), BASELINES[mode])
             fn(cfg, limit=limit) if limit else fn(cfg)
         else:
             _run_kg(cfg, out, limit, log)
