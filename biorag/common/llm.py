@@ -35,6 +35,7 @@ from __future__ import annotations
 import hashlib
 import json as _json
 import os
+import random
 import re
 import threading
 import time
@@ -182,9 +183,20 @@ def _max_usd() -> float:
     return float(os.environ.get("BIORAG_LLM_MAX_USD", "0") or 0)
 
 
+def _retry_locked(fn, tries: int = 50):
+    """Run fn, retrying while Windows reports the spend file busy (another process is replacing it)."""
+    for i in range(tries):
+        try:
+            return fn()
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.05 + random.random() * 0.1)
+
+
 def spent_usd() -> float:
     f = shared_dir() / "llm_spend.json"
-    return float(_json.loads(f.read_text(encoding="utf-8"))["usd"]) if f.exists() else 0.0
+    return _retry_locked(lambda: float(_json.loads(f.read_text(encoding="utf-8"))["usd"]) if f.exists() else 0.0)
 
 
 def _check_budget(name: str) -> None:
@@ -209,7 +221,7 @@ def _add_spend(name: str, tokens_in: int, tokens_out: int) -> None:
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_text(_json.dumps({"usd": usd}), encoding="utf-8")
-        os.replace(tmp, f)
+        _retry_locked(lambda: os.replace(tmp, f))
 
 
 def _bare(model: str, prefix: str) -> str:

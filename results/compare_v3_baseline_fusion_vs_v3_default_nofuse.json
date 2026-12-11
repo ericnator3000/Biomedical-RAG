@@ -1,0 +1,44 @@
+{
+ "a": "v3_baseline_fusion",
+ "b": "v3_default_nofuse",
+ "n": 80,
+ "correct_a": 74,
+ "correct_b": 78,
+ "fixed": 4,
+ "broken": 0,
+ "mcnemar_p": 0.125,
+ "fixed_qids": [
+  "q0016",
+  "q0044",
+  "q0057",
+  "q0078"
+ ],
+ "broken_qids": [],
+ "answer_acc": {
+  "a": 0.925,
+  "b": 0.975,
+  "diff": 0.05,
+  "ci95": [
+   0.0125,
+   0.1
+  ]
+ },
+ "recall@10": {
+  "a": 0.525,
+  "b": 0.25625,
+  "diff": -0.26875,
+  "ci95": [
+   -0.35,
+   -0.1875
+  ]
+ },
+ "all_hops_recall@10": {
+  "a": 0.3125,
+  "b": 0.1375,
+  "diff": -0.175,
+  "ci95": [
+   -0.2625,
+   -0.1
+  ]
+ }
+}
