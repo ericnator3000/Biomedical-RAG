@@ -10,6 +10,12 @@ Extracting from all 271k corpus rows would cost far more for little benefit to t
 LLM calls run in a thread pool; entity normalisation (SapBERT on the GPU) is serialised.
 Every call is logged under qid "offline_build"; the LLM disk cache makes reruns cheap.
 Writes $BIORAG_DATA/full_kg.parquet and full_kg_docs.json (the doc IDs used).
+
+--docs FILE replaces that document set with the IDs in FILE (a JSON list, or the keys of a JSON object such as
+data_recent/recent_docs.json); --out-name changes the output file (kg.offline_path in a config). Post-cutoff
+offline KG (seed KG + every recent paper):
+    BIORAG_DATA=data_recent BIORAG_SHARED=data_local python -m biorag.data.build_full_kg \
+        --docs data_recent/recent_docs.json --out-name full_kg_recent.parquet
 """
 from __future__ import annotations
 
@@ -52,14 +58,20 @@ def main(argv=None) -> None:
     ap.add_argument("--k", type=int, default=10)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--limit", type=int, default=None, help="only the first N docs (smoke test)")
+    ap.add_argument("--docs", default=None, help="JSON list/object of doc IDs to extract from instead")
+    ap.add_argument("--out-name", default="full_kg.parquet", help="output file name in $BIORAG_DATA")
     a = ap.parse_args(argv)
     cfg = config.load(a.config)
     llm.configure(cfg)
     get_linker(cfg)  # load SapBERT once, before the threads start
 
     out = Path(data_dir())
-    docs = doc_set(a.bench, a.k, a.random, int(cfg.seed))[: a.limit]
-    (out / "full_kg_docs.json").write_text(json.dumps(docs), encoding="utf-8")
+    if a.docs:
+        docs = list(json.loads(Path(a.docs).read_text(encoding="utf-8")))[: a.limit]
+    else:
+        docs = doc_set(a.bench, a.k, a.random, int(cfg.seed))[: a.limit]
+    stem = Path(a.out_name).stem
+    (out / f"{stem}_docs.json").write_text(json.dumps(docs), encoding="utf-8")
     print(f"{len(docs)} docs; extractor PROMPT_VERSION={extractor.PROMPT_VERSION}", flush=True)
 
     lock = threading.Lock()
@@ -85,9 +97,9 @@ def main(argv=None) -> None:
                 print(f"  {i}/{len(docs)} docs  {counts}  tokens in/out {c['tokens_in']}/{c['tokens_out']}  "
                       f"{time.time() - t0:.0f}s", flush=True)
     extractor._normalize = normalize
-    kg.save(str(out / "full_kg.parquet"))
-    cost.dump(out / "full_kg_cost.json")
-    print(f"full_kg.parquet: {kg.size()}  ({failed} docs failed)")
+    kg.save(str(out / a.out_name))
+    cost.dump(out / f"{stem}_cost.json")
+    print(f"{a.out_name}: {kg.size()}  ({failed} docs failed)")
 
 
 def _locked(lock, fn, arg):

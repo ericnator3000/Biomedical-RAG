@@ -1,0 +1,3 @@
+exp_id: recent_kg_offline
+kg: {population: offline, offline_path: full_kg_recent.parquet}   # primary KG arm 1: seed KG + every recent paper
+bench: {dir: bench_recent}

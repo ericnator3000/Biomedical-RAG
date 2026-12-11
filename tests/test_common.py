@@ -29,3 +29,13 @@ def test_cost_stub():
         pass
     c = cost.for_query("q0001")
     assert c["tokens_in"] == 5 and c["llm_calls"] == 1 and c["gpu_s"] >= 0
+
+
+def test_shared_dir_holds_llm_cache_and_spend(monkeypatch, tmp_path):
+    from biorag.common import llm, paths
+
+    monkeypatch.setenv("BIORAG_DATA", str(tmp_path / "recent"))
+    monkeypatch.delenv("BIORAG_SHARED", raising=False)
+    assert llm.cache_dir() == tmp_path / "recent" / "llm_cache"
+    monkeypatch.setenv("BIORAG_SHARED", str(tmp_path / "base"))
+    assert llm.cache_dir() == tmp_path / "base" / "llm_cache" and paths.data_dir() == tmp_path / "recent"

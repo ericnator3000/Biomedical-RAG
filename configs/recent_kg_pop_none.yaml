@@ -1,0 +1,3 @@
+exp_id: recent_kg_pop_none
+kg: {population: none}        # seed KG only, no learning: graph structure without the new facts
+bench: {dir: bench_recent}

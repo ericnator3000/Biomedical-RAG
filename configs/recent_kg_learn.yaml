@@ -1,0 +1,2 @@
+exp_id: recent_kg_learn
+bench: {dir: bench_recent}    # primary KG arm 2: seed KG + facts learned from retrieved papers during queries

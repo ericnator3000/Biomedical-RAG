@@ -84,6 +84,23 @@ A `_rev` suffix on a relation means the edge is walked backwards, e.g.
 `eval_linking` reads `bench/splits.json["dev"]` (done). Because the answer is the unnamed middle concept,
 it tunes the threshold on recall of the two named endpoints.
 
+### Post-cutoff benchmark (`bench_recent/`)
+
+`build_benchmark_recent` (run by `scripts/run_recent.sh`) makes questions whose second hop is a finding first
+published after the answer model's pre-training cutoff (2026-05-18), so a closed-book model cannot know it:
+
+| template | chain | question shape |
+| --- | --- | --- |
+| t1 | D -indication_rev-> **X** -contraindication-> C | drug for D that should be avoided in C |
+| t2 | D -indication_rev-> **X** -drug_effect-> C | drug for D associated with C |
+| t5 | D -indication_rev-> **X** -indication-> C | drug for D that has shown benefit in C |
+
+Hop 1 is a seed-KG fact with a supporting corpus document; hop 2 is a finding the extract model read from a recent
+paper, normalised with the linker, whose concept pair has no edge in the seed KG. The judge confirms each fact
+against its document and that hop 2 is new evidence. Unlike v2, questions are not filtered by whether any
+retriever finds their documents, nor by closed-book correctness. `meta.json` records each question's recent
+paper and Entrez date; `bench_recent_twice/` repeats every question (`_r2`) for the second-pass run.
+
 ## Files
 
 ```

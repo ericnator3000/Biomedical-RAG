@@ -14,6 +14,13 @@ Everything here reads and writes `$BIORAG_DATA` (default `data_local/`, gitignor
 | `dense.npy`, `dense_ids.json` | `build_dense` | MedCPT Article embeddings (271,891 x 768), row order = `dense_ids.json` |
 | `full_kg.parquet` | `build_full_kg` | seed + LLM triples from ~13k docs (the offline ceiling run) |
 
+`data_recent/` (post-cutoff experiment, `scripts/run_recent.sh`) is a second data directory: `add_recent` writes the
+base corpus plus PubMed abstracts that entered PubMed on or after 2026-06-01 (fetched with
+`fetch_corpus --min-edat`, reviews and guidelines skipped), `recent_docs.json` (`{doc_id: Entrez date}`) and
+`bm25/`, and hard-links the static files; `build_dense --base data_local` embeds only the new rows, and
+`build_full_kg --docs data_recent/recent_docs.json --out-name full_kg_recent.parquet` builds its offline KG. Run
+against it with `BIORAG_DATA=data_recent BIORAG_SHARED=data_local` so the LLM cache and spend total are shared.
+
 ## API
 
 ```python

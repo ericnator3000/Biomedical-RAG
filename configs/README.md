@@ -28,6 +28,8 @@ Every run uses `default.yaml` except for the one setting it changes.
 | `v3_heldout_evall`, `v3_heldout_evoff` | `forward.evidence_first: all` / `off` (default `promoted`) | does ranking single-paper learned facts first explain "learning hurts"? `evall` reproduces the samik-5 runs |
 | `v3_heldout_marked` | `forward.mark_learned: true` | does labelling unverified learned facts in the context help? |
 
+| `recent_*` | `bench.dir: bench_recent`, run with `BIORAG_DATA=data_recent` (`scripts/run_recent.sh`) | post-cutoff: does KG-RAG beat RAG without a KG on findings the model cannot know? Primary: `recent_kg_offline` (seed + KG from every recent paper, `kg.offline_path`) and `recent_kg_learn` vs `recent_baseline_fusion`; supporting: `recent_baseline_none` (novelty check), `recent_baseline_bm25`, `recent_kg_pop_none`, `recent_kg_learn_twice` |
+
 Compare any two finished runs with `python -m biorag.eval.compare A B` (McNemar p for answers, paired bootstrap
 CIs for answers and recall); add `--b-suffix _r2` to use the second pass of a `*_twice` run.
 | `verifier_flag_all` | `verifier: flag_all` | naive verifier baseline |

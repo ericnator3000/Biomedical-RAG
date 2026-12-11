@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 # data and outputs live under $BIORAG_DATA or local dirs, never in git
 data_local/
+data_recent/
 runs/
 *.npy
 *.parquet

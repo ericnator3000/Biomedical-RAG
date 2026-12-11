@@ -93,3 +93,59 @@ def test_heldout_drops_every_edge_between_hop_concepts():
                   "tail": ["D", "E", "X", "Z", "E"]})
     assert drop_pairs(t, hop_pairs([q])).to_pylist() == [{"head": "X", "relation": "r", "tail": "Z"},
                                                         {"head": "D", "relation": "r", "tail": "E"}]
+
+
+def test_add_recent_keeps_post_cutoff_pubmed_rows(tmp_path):
+    import json
+
+    from biorag.data.add_recent import recent_rows
+
+    rows = [{"pmid": "1", "source": "pubmed", "edat": "2026-06-02", "title": "A", "text": "A. a", "year": "2026"},
+            {"pmid": "2", "source": "pubmed", "edat": "2026-05-31", "title": "B", "text": "B. b", "year": "2026"},
+            {"pmid": "3", "source": "pmc", "edat": "", "title": "C", "text": "C. c", "year": "2026"},
+            {"pmid": "4", "source": "pubmed", "edat": "2026-07-01", "title": "D", "text": "D. d", "year": "2025"},
+            {"pmid": "6", "source": "pubmed", "edat": "2026-07-01", "title": "F", "text": "F. f", "year": "2026",
+             "pub_types": ["Journal Article", "Review"]},
+            {"pmid": "1", "source": "pubmed", "edat": "2026-06-02", "title": "A", "text": "A. a", "year": "2026"},
+            {"pmid": "5", "source": "pubmed", "edat": "2026-08-01", "title": "E", "text": "E. e", "year": ""}]
+    f = tmp_path / "recent.jsonl"
+    f.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    out = recent_rows(f, "2026-06-01", known={"PMID:4"})
+    assert [(r["doc_id"], r["year"]) for r in out] == [("PMID:1", 2026), ("PMID:5", 2026)]
+
+
+def test_fetch_corpus_reads_entrez_date():
+    from biorag.data.fetch_corpus import parse_pubmed
+
+    xml = b"""<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>9</PMID><Article><ArticleTitle>T</ArticleTitle>
+      <Abstract><AbstractText>Text.</AbstractText></Abstract></Article></MedlineCitation>
+      <PubmedData><History><PubMedPubDate PubStatus="entrez"><Year>2026</Year><Month>6</Month><Day>3</Day>
+      </PubMedPubDate></History></PubmedData></PubmedArticle></PubmedArticleSet>"""
+    (d,) = parse_pubmed(xml)
+    assert d["edat"] == "2026-06-03" and d["pmid"] == "9"
+
+
+def test_build_dense_copies_base_vectors(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    import numpy as np
+    import pandas as pd
+
+    from biorag.data import build_dense
+
+    base = tmp_path / "base"
+    base.mkdir()
+    np.save(base / "dense.npy", np.arange(3 * 768, dtype=np.float32).reshape(3, 768))
+    (base / "dense_ids.json").write_text(json.dumps(["PMID:1", "PMID:2", "PMID:3"]))
+    out = tmp_path / "out"
+    out.mkdir()
+    pd.DataFrame({"doc_id": ["PMID:3", "PMID:1", "PMID:9"], "title": ["a", "b", "c"], "text": ["a", "b", "c"],
+                  "year": [2020, 2020, 2026]}).to_parquet(out / "corpus.parquet")
+    monkeypatch.setattr(build_dense, "encode_rows", lambda titles, texts, bs: np.full((len(texts), 768), -1, np.float32))
+    monkeypatch.setattr(sys, "argv", ["x", "--corpus", str(out / "corpus.parquet"), "--out", str(out),
+                                      "--base", str(base)])
+    build_dense.main()
+    emb = np.load(out / "dense.npy")
+    assert emb[0, 0] == 2 * 768 and emb[1, 0] == 0 and (emb[2] == -1).all()
+    assert json.loads((out / "dense_ids.json").read_text()) == ["PMID:3", "PMID:1", "PMID:9"]

@@ -34,6 +34,7 @@ python -m biorag.data.build_full_kg                   # offline ceiling KG (pop_
 for c in configs/{baseline_none,baseline_bm25,fwd_naive,fwd_append,fwd_rrf,fwd_ppr,pop_none,pop_random,pop_offline,verifier_cooccur,verifier_flag_all,layers_trusted}.yaml; do
   python -m biorag.pipeline.run $c                    # --limit 5 for a smoke run
 done
+bash scripts/run_recent.sh                            # post-cutoff experiment: fetch, data_recent/, KG, bench_recent/, runs, compare
 python -m biorag.eval.tables                          # results/*.csv
 python -m biorag.data.figures                         # figures/*.pdf
 ```

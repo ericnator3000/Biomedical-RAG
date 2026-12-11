@@ -14,6 +14,15 @@ def data_dir() -> Path:
     return Path(os.environ.get("BIORAG_DATA", "data_local"))
 
 
+def shared_dir() -> Path:
+    """LLM cache and spend file: $BIORAG_SHARED if set, else $BIORAG_DATA.
+
+    Set it when $BIORAG_DATA points at a second data directory (e.g. data_recent/) so both
+    directories share one LLM cache and one spending total.
+    """
+    return Path(os.environ.get("BIORAG_SHARED") or data_dir())
+
+
 def data_path(rel: str | os.PathLike) -> Path:
     """Resolve a data file name from a config (e.g. kg.seed_path) against $BIORAG_DATA.
 

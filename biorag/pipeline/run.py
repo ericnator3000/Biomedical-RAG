@@ -9,7 +9,7 @@ Writes runs/<exp_id>/:
     kg_final.parquet   KG snapshot after the last question (Person 3's layer analysis)
     metrics.json       Person 4's evaluate(exp_id)
 
-Rules (spec): every run loads a fresh KGStore (kg.seed_path; full_kg.parquet for
+Rules (spec): every run loads a fresh KGStore (kg.seed_path; kg.offline_path (default full_kg.parquet) for
 population=offline; seed + populate_random for population=random); retrieval.mode none,
 bm25 and fusion go through Person 4's baselines; questions run strictly in stream_idx order.
 """
@@ -75,7 +75,7 @@ def build_kg(cfg):
     """A fresh KGStore for this run; nothing carries over between runs."""
     KGStore = _mod("biorag.kg.store").KGStore
     pop = cfg.kg.population
-    path = OFFLINE_KG if pop == "offline" else cfg.kg.seed_path
+    path = cfg.kg.get("offline_path", OFFLINE_KG) if pop == "offline" else cfg.kg.seed_path
     kg = KGStore.load(str(data_path(path)))
     if hasattr(kg, "configure"):
         kg.configure(cfg)  # this run's layers, promotion threshold, coverage rule, fan-out cap

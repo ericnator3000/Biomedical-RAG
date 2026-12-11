@@ -5,7 +5,7 @@
 - role is one of ROLES. If `model` is None it comes from the active config:
   cfg.llm.<role>_model (set once per process with configure(cfg); the harness does this).
   $BIORAG_LLM_MODEL, when set, overrides every role (e.g. BIORAG_LLM_MODEL=mock).
-- Answers are cached on disk under $BIORAG_DATA/llm_cache/, keyed by
+- Answers are cached on disk under $BIORAG_SHARED (default $BIORAG_DATA)/llm_cache/, keyed by
   sha256(prompt, model, temperature, json). A cache hit costs nothing in money but is
   still logged with its original token counts, so cost curves do not change on reruns.
 - Every call logs tokens_in / tokens_out / llm_calls=1 through cost.log(qid, role, ...).
@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Callable
 
 from biorag.common import cost
-from biorag.common.paths import data_dir
+from biorag.common.paths import shared_dir
 
 ROLES = ("extract", "answer", "judge", "draft")
 UNSET_MODELS = {None, "", "TBD"}
@@ -172,7 +172,7 @@ _openai_no_temperature: set[str] = set()  # models that rejected the temperature
 
 
 # Optional OpenAI spending cap: $BIORAG_LLM_MAX_USD (e.g. in .env). The running total over every run is kept
-# in $BIORAG_DATA/llm_spend.json; once it reaches the cap, new OpenAI calls raise. Cached replies are free.
+# in $BIORAG_SHARED (default $BIORAG_DATA)/llm_spend.json; once it reaches the cap, new OpenAI calls raise. Cached replies are free.
 # Calls already in flight can overshoot slightly. This is local only, not a limit on the key.
 OPENAI_PRICES = {"gpt-6-luna": (0.10, 0.50), "gpt-6.1-terra": (1.0, 5.0)}  # USD per 1M input / output tokens
 _spend_lock = threading.Lock()
@@ -183,7 +183,7 @@ def _max_usd() -> float:
 
 
 def spent_usd() -> float:
-    f = data_dir() / "llm_spend.json"
+    f = shared_dir() / "llm_spend.json"
     return float(_json.loads(f.read_text(encoding="utf-8"))["usd"]) if f.exists() else 0.0
 
 
@@ -205,7 +205,7 @@ def _add_spend(name: str, tokens_in: int, tokens_out: int) -> None:
     p_in, p_out = OPENAI_PRICES[name]
     with _spend_lock:
         usd = spent_usd() + (tokens_in * p_in + tokens_out * p_out) / 1e6
-        f = data_dir() / "llm_spend.json"
+        f = shared_dir() / "llm_spend.json"
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_text(_json.dumps({"usd": usd}), encoding="utf-8")
@@ -369,7 +369,7 @@ def cache_enabled() -> bool:
 
 
 def cache_dir() -> Path:
-    return data_dir() / "llm_cache"
+    return shared_dir() / "llm_cache"
 
 
 def cache_key(prompt: str, model: str, temperature: float, json: bool) -> str:

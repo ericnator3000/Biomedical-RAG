@@ -1,0 +1,3 @@
+exp_id: recent_baseline_none
+retrieval: {mode: none}       # closed-book: the novelty check (post-cutoff facts should be unknown)
+bench: {dir: bench_recent}    # run with BIORAG_DATA=data_recent BIORAG_SHARED=data_local (scripts/run_recent.sh)

@@ -2,7 +2,9 @@
 """Fetch a biomedical corpus (PubMed abstracts + PMC Open Access reviews) via NCBI E-utilities.
 
 Output: one JSONL file, one document per line:
-  {pmid, pmcid, title, abstract, text, year, mesh_terms, source, query}
+  {pmid, pmcid, title, abstract, text, year, edat, pub_types, mesh_terms, source, query}
+edat is the PubMed Entrez date (YYYY-MM-DD, when the record entered PubMed); "" for PMC articles.
+pub_types is the PubMed publication type list (e.g. "Journal Article", "Review"); [] for PMC articles.
 PMID is the document ID used everywhere in the project.
 
 Query file format (tab-separated, '#' = comment):
@@ -20,6 +22,8 @@ Environment variables (optional):
 Usage:
   python fetch_corpus.py --queries scripts/queries.tsv --out data/corpus/corpus.jsonl
   python fetch_corpus.py --queries scripts/queries.tsv --out data/corpus/sample.jsonl --max-per-query 10
+  python -m biorag.data.fetch_corpus --queries scripts/queries_recent.tsv --out data_local/raw/recent.jsonl \
+      --min-edat 2026/06/01        # post-cutoff papers only (see biorag/data/add_recent.py)
 """
 import argparse
 import datetime
@@ -89,6 +93,15 @@ def _text(el):
     return "".join(el.itertext()).strip() if el is not None else ""
 
 
+def _edat(art):
+    """Entrez date of a PubmedArticle as YYYY-MM-DD ('' if absent)."""
+    for status in ("entrez", "pubmed"):
+        d = art.find(f"PubmedData/History/PubMedPubDate[@PubStatus='{status}']")
+        if d is not None and _text(d.find("Year")):
+            return "-".join(_text(d.find(k)).zfill(2) for k in ("Year", "Month", "Day"))
+    return ""
+
+
 def parse_pubmed(xml_bytes):
     docs = []
     root = ET.fromstring(xml_bytes)
@@ -108,8 +121,10 @@ def parse_pubmed(xml_bytes):
             or _text(art.find("MedlineCitation/Article/Journal/JournalIssue/PubDate/Year")) \
             or _text(art.find("MedlineCitation/Article/Journal/JournalIssue/PubDate/MedlineDate"))[:4]
         mesh = [_text(m) for m in art.findall("MedlineCitation/MeshHeadingList/MeshHeading/DescriptorName")]
+        pub_types = [_text(t) for t in art.findall("MedlineCitation/Article/PublicationTypeList/PublicationType")]
         docs.append({"pmid": pmid, "pmcid": "", "title": title, "abstract": abstract,
-                     "text": f"{title.rstrip('.')}. {abstract}", "year": year, "mesh_terms": mesh, "source": "pubmed"})
+                     "text": f"{title.rstrip('.')}. {abstract}", "year": year, "edat": _edat(art), "pub_types": pub_types, "mesh_terms": mesh,
+                     "source": "pubmed"})
     return docs
 
 
@@ -140,7 +155,8 @@ def parse_pmc(xml_bytes):
         kwds = [_text(k) for k in art.findall("front/article-meta/kwd-group/kwd")]
         text = " ".join([title.rstrip(".") + ".", abstract] + body_parts)[: PMC_BODY_CAP + 5000]
         docs.append({"pmid": pmid, "pmcid": pmcid, "title": title, "abstract": abstract,
-                     "text": text, "year": year, "mesh_terms": kwds, "source": "pmc"})
+                     "text": text, "year": year, "edat": "", "pub_types": [], "mesh_terms": kwds,
+                     "source": "pmc"})
     return docs
 
 
@@ -169,6 +185,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--max-per-query", type=int, default=None, help="cap each query (for samples/tests)")
     ap.add_argument("--min-year", type=int, default=None, help="only publications from this year on")
+    ap.add_argument("--min-edat", default=None, metavar="YYYY/MM/DD",
+                    help="only records that entered PubMed on or after this date (pubmed sources only)")
     args = ap.parse_args()
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
@@ -198,6 +216,10 @@ def main():
                 full_q += " AND review[pt] AND open access[filter]"
             if args.min_year:
                 full_q += f" AND {args.min_year}:3000[dp]"
+            if args.min_edat:
+                if src != "pubmed":
+                    sys.exit("--min-edat applies to pubmed queries only")
+                full_q += f' AND ("{args.min_edat}"[edat] : "3000"[edat])'
             key = hashlib.md5(f"{src}|{n}|{full_q}".encode()).hexdigest()
             if key in state["done"]:
                 print(f"skip (done): {q[:60]}")
@@ -220,7 +242,7 @@ def main():
             log.append({"source": src, "query": q, "requested": n, "ids_found": len(ids), "new_docs": added})
 
     manifest = {"fetched_at": datetime.datetime.now().isoformat(timespec="seconds"),
-                "total_docs": len(seen), "min_year": args.min_year, "this_run": log}
+                "total_docs": len(seen), "min_year": args.min_year, "min_edat": args.min_edat, "this_run": log}
     json.dump(manifest, open(manifest_path, "w"), indent=2)
     print(f"done: {len(seen)} documents in {args.out}")
 

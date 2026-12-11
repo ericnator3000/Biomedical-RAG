@@ -1,0 +1,2 @@
+exp_id: recent_kg_learn_twice
+bench: {dir: bench_recent_twice}   # second pass: compare with --b-suffix _r2

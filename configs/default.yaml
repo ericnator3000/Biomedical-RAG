@@ -17,8 +17,8 @@ forward:
   mark_learned: false            # tag unpromoted learned facts in the context as unverified
   max_fact_lines: 30             # P2: KG fact lines placed before passages in the context
 kg: {population: query, promotion_threshold: 2, seed_path: seed_kg.parquet, random_docs: 0,
-     coverage: docs, max_fanout: 50}
-                                 # population: query | offline | random | none
+     coverage: docs, max_fanout: 50, offline_path: full_kg.parquet}
+                                 # population: query | offline (loads offline_path) | random | none
                                  # coverage: docs (only doc-backed edges count as cached) | any
                                  # max_fanout: second-hop edges kept per hub node in neighbors (0 = no cap)
 verifier: llm                    # none | llm | flag_all | cooccur
