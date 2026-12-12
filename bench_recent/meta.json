@@ -1,386 +1,608 @@
 {
  "q0001": {
-  "recent_doc": "PMID:42861028",
-  "edat": "2026-10-12",
-  "hop1_doc": "PMID:42574692",
+  "recent_doc": "PMID:43140915",
+  "edat": "2026-12-05",
+  "hop1_doc": "PMC11506529#p0",
   "judge_best": false
  },
  "q0002": {
-  "recent_doc": "PMID:42220801",
-  "edat": "2026-06-01",
-  "hop1_doc": "PMID:42574692",
+  "recent_doc": "PMID:42801236",
+  "edat": "2026-09-27",
+  "hop1_doc": "PMC2658551#p0",
   "judge_best": true
  },
  "q0003": {
-  "recent_doc": "PMID:42366784",
-  "edat": "2026-06-29",
-  "hop1_doc": "PMID:10621883",
+  "recent_doc": "PMID:42222397",
+  "edat": "2026-06-01",
+  "hop1_doc": "PMID:42444983",
   "judge_best": true
  },
  "q0004": {
-  "recent_doc": "PMID:43108967",
-  "edat": "2026-11-30",
-  "hop1_doc": "PMID:42667569",
-  "judge_best": false
- },
- "q0005": {
-  "recent_doc": "PMID:42394220",
-  "edat": "2026-07-03",
-  "hop1_doc": "PMID:42667569",
-  "judge_best": false
- },
- "q0006": {
-  "recent_doc": "PMID:42497480",
-  "edat": "2026-07-24",
-  "hop1_doc": "PMID:7375814",
+  "recent_doc": "PMID:43154591",
+  "edat": "2026-12-08",
+  "hop1_doc": "PMID:19492322",
   "judge_best": true
  },
+ "q0005": {
+  "recent_doc": "PMID:43084368",
+  "edat": "2026-11-25",
+  "hop1_doc": "PMID:42496305",
+  "judge_best": true
+ },
+ "q0006": {
+  "recent_doc": "PMID:42935068",
+  "edat": "2026-10-27",
+  "hop1_doc": "PMID:32602176",
+  "judge_best": false
+ },
  "q0007": {
-  "recent_doc": "PMID:43042366",
-  "edat": "2026-11-17",
-  "hop1_doc": "PMID:42235048",
+  "recent_doc": "PMID:42747154",
+  "edat": "2026-09-16",
+  "hop1_doc": "PMID:42649064",
   "judge_best": false
  },
  "q0008": {
-  "recent_doc": "PMID:42565282",
-  "edat": "2026-08-07",
-  "hop1_doc": "PMID:25399625",
+  "recent_doc": "PMID:43061673",
+  "edat": "2026-11-20",
+  "hop1_doc": "PMID:6849839",
   "judge_best": true
  },
  "q0009": {
-  "recent_doc": "PMID:42729137",
-  "edat": "2026-09-12",
-  "hop1_doc": "PMID:18818868",
-  "judge_best": false
- },
- "q0010": {
-  "recent_doc": "PMID:42788815",
-  "edat": "2026-09-25",
-  "hop1_doc": "PMID:18818868",
-  "judge_best": false
- },
- "q0011": {
-  "recent_doc": "PMID:42966340",
-  "edat": "2026-10-31",
-  "hop1_doc": "PMID:42974622",
-  "judge_best": false
- },
- "q0012": {
-  "recent_doc": "PMID:42440544",
-  "edat": "2026-07-13",
-  "hop1_doc": "PMID:42517750",
-  "judge_best": false
- },
- "q0013": {
-  "recent_doc": "PMID:42756536",
-  "edat": "2026-09-18",
-  "hop1_doc": "PMID:42245908",
-  "judge_best": false
- },
- "q0014": {
-  "recent_doc": "PMID:42702500",
-  "edat": "2026-09-06",
-  "hop1_doc": "PMID:42584399",
-  "judge_best": false
- },
- "q0015": {
-  "recent_doc": "PMID:42375229",
-  "edat": "2026-06-30",
-  "hop1_doc": "PMID:27617734",
-  "judge_best": false
- },
- "q0016": {
-  "recent_doc": "PMID:42875213",
-  "edat": "2026-10-14",
-  "hop1_doc": "PMID:23713627",
-  "judge_best": false
- },
- "q0017": {
-  "recent_doc": "PMID:42284324",
-  "edat": "2026-06-12",
-  "hop1_doc": "PMID:23842634",
-  "judge_best": false
- },
- "q0018": {
-  "recent_doc": "PMID:42348590",
-  "edat": "2026-06-25",
-  "hop1_doc": "PMID:39948791",
-  "judge_best": false
- },
- "q0019": {
-  "recent_doc": "PMID:43022126",
-  "edat": "2026-11-13",
-  "hop1_doc": "PMC11432918#p2",
+  "recent_doc": "PMID:42778383",
+  "edat": "2026-09-23",
+  "hop1_doc": "PMID:42983580",
   "judge_best": true
  },
- "q0020": {
+ "q0010": {
+  "recent_doc": "PMID:42963961",
+  "edat": "2026-10-31",
+  "hop1_doc": "PMID:23033305",
+  "judge_best": true
+ },
+ "q0011": {
   "recent_doc": "PMID:42752435",
   "edat": "2026-09-17",
   "hop1_doc": "PMC11432918#p2",
   "judge_best": false
  },
- "q0021": {
-  "recent_doc": "PMID:42823762",
-  "edat": "2026-10-02",
-  "hop1_doc": "PMC3794872#p0",
+ "q0012": {
+  "recent_doc": "PMID:43022126",
+  "edat": "2026-11-13",
+  "hop1_doc": "PMC11432918#p2",
   "judge_best": true
  },
- "q0022": {
-  "recent_doc": "PMID:42292257",
-  "edat": "2026-06-15",
-  "hop1_doc": "PMID:30085989",
+ "q0013": {
+  "recent_doc": "PMID:42497480",
+  "edat": "2026-07-24",
+  "hop1_doc": "PMID:7375814",
+  "judge_best": true
+ },
+ "q0014": {
+  "recent_doc": "PMID:43112139",
+  "edat": "2026-11-30",
+  "hop1_doc": "PMID:21127762",
+  "judge_best": true
+ },
+ "q0015": {
+  "recent_doc": "PMID:43108967",
+  "edat": "2026-11-30",
+  "hop1_doc": "PMID:42667569",
   "judge_best": false
  },
- "q0023": {
+ "q0016": {
+  "recent_doc": "PMID:42921281",
+  "edat": "2026-10-24",
+  "hop1_doc": "PMC11331358#p2",
+  "judge_best": false
+ },
+ "q0017": {
+  "recent_doc": "PMID:42862815",
+  "edat": "2026-10-12",
+  "hop1_doc": "PMC11331358#p2",
+  "judge_best": false
+ },
+ "q0018": {
+  "recent_doc": "PMID:42565282",
+  "edat": "2026-08-07",
+  "hop1_doc": "PMID:25399625",
+  "judge_best": true
+ },
+ "q0019": {
+  "recent_doc": "PMID:43042366",
+  "edat": "2026-11-17",
+  "hop1_doc": "PMID:42235048",
+  "judge_best": false
+ },
+ "q0020": {
   "recent_doc": "PMID:43162974",
   "edat": "2026-12-10",
   "hop1_doc": "PMID:22115006",
   "judge_best": true
  },
- "q0024": {
+ "q0021": {
   "recent_doc": "PMID:42971324",
   "edat": "2026-11-02",
   "hop1_doc": "PMID:22115006",
   "judge_best": false
  },
- "q0025": {
-  "recent_doc": "PMID:42344942",
-  "edat": "2026-06-25",
-  "hop1_doc": "PMID:42744703",
-  "judge_best": true
- },
- "q0026": {
-  "recent_doc": "PMID:42559157",
-  "edat": "2026-08-06",
-  "hop1_doc": "PMID:42868842",
-  "judge_best": true
- },
- "q0027": {
-  "recent_doc": "PMID:42642993",
-  "edat": "2026-08-26",
-  "hop1_doc": "PMC5382469#p8",
-  "judge_best": true
- },
- "q0028": {
-  "recent_doc": "PMID:43157337",
-  "edat": "2026-12-09",
-  "hop1_doc": "PMC5340010#p10",
-  "judge_best": false
- },
- "q0029": {
-  "recent_doc": "PMID:42534622",
-  "edat": "2026-07-31",
-  "hop1_doc": "PMC4876803#p0",
-  "judge_best": false
- },
- "q0030": {
-  "recent_doc": "PMID:42518339",
-  "edat": "2026-07-28",
-  "hop1_doc": "PMC4047306#p11",
-  "judge_best": true
- },
- "q0031": {
-  "recent_doc": "PMID:43101582",
-  "edat": "2026-11-27",
-  "hop1_doc": "PMID:43048767",
-  "judge_best": false
- },
- "q0032": {
-  "recent_doc": "PMID:43141633",
-  "edat": "2026-12-05",
-  "hop1_doc": "PMID:43140290",
-  "judge_best": true
- },
- "q0033": {
-  "recent_doc": "PMID:42366049",
-  "edat": "2026-06-28",
-  "hop1_doc": "PMID:26501573",
-  "judge_best": true
- },
- "q0034": {
-  "recent_doc": "PMID:42251721",
-  "edat": "2026-06-07",
-  "hop1_doc": "PMID:2322029",
-  "judge_best": false
- },
- "q0035": {
-  "recent_doc": "PMID:42802836",
-  "edat": "2026-09-28",
+ "q0022": {
+  "recent_doc": "PMID:42810753",
+  "edat": "2026-09-29",
   "hop1_doc": "PMID:42543719",
   "judge_best": false
  },
- "q0036": {
-  "recent_doc": "PMID:42454762",
-  "edat": "2026-07-15",
-  "hop1_doc": "PMID:42393503",
+ "q0023": {
+  "recent_doc": "PMID:42843215",
+  "edat": "2026-10-07",
+  "hop1_doc": "PMC7360284#p0",
   "judge_best": false
  },
- "q0037": {
-  "recent_doc": "PMID:42457305",
-  "edat": "2026-07-15",
-  "hop1_doc": "PMID:42400209",
-  "judge_best": false
- },
- "q0038": {
-  "recent_doc": "PMID:42891086",
-  "edat": "2026-10-17",
-  "hop1_doc": "PMID:42533098",
+ "q0024": {
+  "recent_doc": "PMID:42727322",
+  "edat": "2026-09-11",
+  "hop1_doc": "PMID:42260056",
   "judge_best": true
  },
- "q0039": {
-  "recent_doc": "PMID:42729497",
-  "edat": "2026-09-12",
-  "hop1_doc": "PMID:30517544",
+ "q0025": {
+  "recent_doc": "PMID:42263283",
+  "edat": "2026-06-09",
+  "hop1_doc": "PMID:42457314",
   "judge_best": true
  },
- "q0040": {
-  "recent_doc": "PMID:42777005",
-  "edat": "2026-09-23",
-  "hop1_doc": "PMID:42375912",
+ "q0026": {
+  "recent_doc": "PMID:42898420",
+  "edat": "2026-10-20",
+  "hop1_doc": "PMID:42644772",
   "judge_best": false
  },
- "q0041": {
-  "recent_doc": "PMID:42630945",
-  "edat": "2026-08-22",
-  "hop1_doc": "PMID:42791206",
+ "q0027": {
+  "recent_doc": "PMID:43102579",
+  "edat": "2026-11-27",
+  "hop1_doc": "PMID:17563271",
   "judge_best": false
  },
- "q0042": {
-  "recent_doc": "PMID:42375058",
-  "edat": "2026-06-30",
-  "hop1_doc": "PMID:43150880",
-  "judge_best": false
- },
- "q0043": {
-  "recent_doc": "PMID:42472022",
-  "edat": "2026-07-19",
-  "hop1_doc": "PMC7367795#p24",
-  "judge_best": true
- },
- "q0044": {
-  "recent_doc": "PMID:42713325",
-  "edat": "2026-09-09",
-  "hop1_doc": "PMID:33866790",
-  "judge_best": false
- },
- "q0045": {
+ "q0028": {
   "recent_doc": "PMID:42266390",
   "edat": "2026-06-10",
   "hop1_doc": "PMID:25829189",
   "judge_best": false
  },
- "q0046": {
-  "recent_doc": "PMID:43147486",
-  "edat": "2026-12-07",
-  "hop1_doc": "PMC11586868#p21",
+ "q0029": {
+  "recent_doc": "PMID:42867417",
+  "edat": "2026-10-13",
+  "hop1_doc": "PMID:25829189",
   "judge_best": true
  },
- "q0047": {
+ "q0030": {
+  "recent_doc": "PMID:42990837",
+  "edat": "2026-11-06",
+  "hop1_doc": "PMID:42466608",
+  "judge_best": false
+ },
+ "q0031": {
+  "recent_doc": "PMID:42756536",
+  "edat": "2026-09-18",
+  "hop1_doc": "PMID:42855028",
+  "judge_best": false
+ },
+ "q0032": {
+  "recent_doc": "PMID:43128397",
+  "edat": "2026-12-03",
+  "hop1_doc": "PMID:42386038",
+  "judge_best": true
+ },
+ "q0033": {
+  "recent_doc": "PMID:42773329",
+  "edat": "2026-09-22",
+  "hop1_doc": "PMID:42386038",
+  "judge_best": true
+ },
+ "q0034": {
+  "recent_doc": "PMID:42518339",
+  "edat": "2026-07-28",
+  "hop1_doc": "PMC8596405#p9",
+  "judge_best": true
+ },
+ "q0035": {
+  "recent_doc": "PMID:42979602",
+  "edat": "2026-11-04",
+  "hop1_doc": "PMC9756168#p6",
+  "judge_best": true
+ },
+ "q0036": {
+  "recent_doc": "PMID:43021769",
+  "edat": "2026-11-13",
+  "hop1_doc": "PMC3212426#p17",
+  "judge_best": false
+ },
+ "q0037": {
   "recent_doc": "PMID:42559401",
   "edat": "2026-08-06",
   "hop1_doc": "PMC3212426#p17",
   "judge_best": true
  },
- "q0048": {
-  "recent_doc": "PMID:42786794",
-  "edat": "2026-09-25",
-  "hop1_doc": "PMID:42649064",
-  "judge_best": true
- },
- "q0049": {
-  "recent_doc": "PMID:43135055",
-  "edat": "2026-12-04",
-  "hop1_doc": "PMID:1122178",
+ "q0038": {
+  "recent_doc": "PMID:43022063",
+  "edat": "2026-11-13",
+  "hop1_doc": "PMC1994051#p0",
   "judge_best": false
  },
- "q0050": {
-  "recent_doc": "PMID:42629597",
-  "edat": "2026-08-21",
-  "hop1_doc": "PMID:6229564",
+ "q0039": {
+  "recent_doc": "PMID:42245490",
+  "edat": "2026-06-05",
+  "hop1_doc": "PMID:17575385",
   "judge_best": true
  },
- "q0051": {
-  "recent_doc": "PMID:42923111",
-  "edat": "2026-10-24",
-  "hop1_doc": "PMC9897136#p10",
+ "q0040": {
+  "recent_doc": "PMID:43125958",
+  "edat": "2026-12-02",
+  "hop1_doc": "PMID:42246371",
   "judge_best": true
  },
- "q0052": {
-  "recent_doc": "PMID:42968972",
-  "edat": "2026-11-02",
-  "hop1_doc": "PMID:43021721",
-  "judge_best": false
- },
- "q0053": {
-  "recent_doc": "PMID:42363987",
-  "edat": "2026-06-27",
-  "hop1_doc": "PMID:42622102",
-  "judge_best": false
- },
- "q0054": {
-  "recent_doc": "PMID:42351279",
-  "edat": "2026-06-26",
-  "hop1_doc": "PMID:2408425",
+ "q0041": {
+  "recent_doc": "PMID:43147486",
+  "edat": "2026-12-07",
+  "hop1_doc": "PMC11586868#p21",
   "judge_best": true
  },
- "q0055": {
-  "recent_doc": "PMID:42948521",
-  "edat": "2026-10-28",
-  "hop1_doc": "PMID:42534179",
+ "q0042": {
+  "recent_doc": "PMID:43081989",
+  "edat": "2026-11-25",
+  "hop1_doc": "PMID:42747154",
   "judge_best": false
  },
- "q0056": {
-  "recent_doc": "PMID:42967896",
-  "edat": "2026-11-01",
-  "hop1_doc": "PMID:16515244",
-  "judge_best": true
- },
- "q0057": {
-  "recent_doc": "PMID:42539956",
-  "edat": "2026-08-01",
-  "hop1_doc": "PMID:2140384",
+ "q0043": {
+  "recent_doc": "PMID:42375058",
+  "edat": "2026-06-30",
+  "hop1_doc": "PMID:43150880",
   "judge_best": false
  },
- "q0058": {
-  "recent_doc": "PMID:42775368",
-  "edat": "2026-09-23",
-  "hop1_doc": "PMID:42524198",
-  "judge_best": true
- },
- "q0059": {
-  "recent_doc": "PMID:42590848",
-  "edat": "2026-08-13",
-  "hop1_doc": "PMID:8733393",
-  "judge_best": false
- },
- "q0060": {
+ "q0044": {
   "recent_doc": "PMID:42771720",
   "edat": "2026-09-22",
   "hop1_doc": "PMID:42825108",
   "judge_best": true
  },
- "q0061": {
-  "recent_doc": "PMID:42755832",
-  "edat": "2026-09-18",
-  "hop1_doc": "PMID:37751668",
+ "q0045": {
+  "recent_doc": "PMID:42327902",
+  "edat": "2026-06-22",
+  "hop1_doc": "PMID:42710511",
   "judge_best": false
  },
- "q0062": {
-  "recent_doc": "PMID:42518832",
-  "edat": "2026-07-28",
-  "hop1_doc": "PMC8087595#p23",
+ "q0046": {
+  "recent_doc": "PMID:42440544",
+  "edat": "2026-07-13",
+  "hop1_doc": "PMID:42517750",
   "judge_best": false
  },
- "q0063": {
+ "q0047": {
+  "recent_doc": "PMID:42966340",
+  "edat": "2026-10-31",
+  "hop1_doc": "PMID:42974622",
+  "judge_best": false
+ },
+ "q0048": {
+  "recent_doc": "PMID:42888596",
+  "edat": "2026-10-17",
+  "hop1_doc": "PMID:19577327",
+  "judge_best": true
+ },
+ "q0049": {
+  "recent_doc": "PMID:42820873",
+  "edat": "2026-10-01",
+  "hop1_doc": "PMID:18687584",
+  "judge_best": false
+ },
+ "q0050": {
+  "recent_doc": "PMID:42422110",
+  "edat": "2026-07-09",
+  "hop1_doc": "PMID:43048767",
+  "judge_best": true
+ },
+ "q0051": {
+  "recent_doc": "PMID:42313163",
+  "edat": "2026-06-18",
+  "hop1_doc": "PMID:43105260",
+  "judge_best": true
+ },
+ "q0052": {
+  "recent_doc": "PMID:43075606",
+  "edat": "2026-11-24",
+  "hop1_doc": "PMID:42524198",
+  "judge_best": true
+ },
+ "q0053": {
+  "recent_doc": "PMID:42967146",
+  "edat": "2026-11-01",
+  "hop1_doc": "PMID:42839813",
+  "judge_best": true
+ },
+ "q0054": {
+  "recent_doc": "PMID:42968972",
+  "edat": "2026-11-02",
+  "hop1_doc": "PMID:43021721",
+  "judge_best": false
+ },
+ "q0055": {
+  "recent_doc": "PMID:42431386",
+  "edat": "2026-07-10",
+  "hop1_doc": "PMID:9634",
+  "judge_best": false
+ },
+ "q0056": {
   "recent_doc": "PMID:42847833",
   "edat": "2026-10-08",
   "hop1_doc": "PMC8062397#p13",
   "judge_best": true
  },
+ "q0057": {
+  "recent_doc": "PMID:42260157",
+  "edat": "2026-06-08",
+  "hop1_doc": "PMC13005781#p18",
+  "judge_best": true
+ },
+ "q0058": {
+  "recent_doc": "PMID:42813577",
+  "edat": "2026-09-30",
+  "hop1_doc": "PMID:33866790",
+  "judge_best": false
+ },
+ "q0059": {
+  "recent_doc": "PMID:43155199",
+  "edat": "2026-12-08",
+  "hop1_doc": "PMID:42684400",
+  "judge_best": true
+ },
+ "q0060": {
+  "recent_doc": "PMID:43169451",
+  "edat": "2026-12-11",
+  "hop1_doc": "PMID:6705768",
+  "judge_best": false
+ },
+ "q0061": {
+  "recent_doc": "PMID:42935977",
+  "edat": "2026-10-27",
+  "hop1_doc": "PMID:2140384",
+  "judge_best": false
+ },
+ "q0062": {
+  "recent_doc": "PMID:42518832",
+  "edat": "2026-07-28",
+  "hop1_doc": "PMID:42809141",
+  "judge_best": false
+ },
+ "q0063": {
+  "recent_doc": "PMID:42759233",
+  "edat": "2026-09-18",
+  "hop1_doc": "PMC5204002#p12",
+  "judge_best": false
+ },
  "q0064": {
-  "recent_doc": "PMID:42469006",
-  "edat": "2026-07-17",
-  "hop1_doc": "PMID:43105260",
+  "recent_doc": "PMID:42363987",
+  "edat": "2026-06-27",
+  "hop1_doc": "PMID:42622102",
+  "judge_best": false
+ },
+ "q0065": {
+  "recent_doc": "PMID:42454247",
+  "edat": "2026-07-15",
+  "hop1_doc": "PMC6121503#p8",
+  "judge_best": true
+ },
+ "q0066": {
+  "recent_doc": "PMID:42755832",
+  "edat": "2026-09-18",
+  "hop1_doc": "PMID:37751668",
+  "judge_best": false
+ },
+ "q0067": {
+  "recent_doc": "PMID:42578203",
+  "edat": "2026-08-11",
+  "hop1_doc": "PMID:9315051",
+  "judge_best": true
+ },
+ "q0068": {
+  "recent_doc": "PMID:42626938",
+  "edat": "2026-08-21",
+  "hop1_doc": "PMID:8444580",
+  "judge_best": true
+ },
+ "q0069": {
+  "recent_doc": "PMID:42231991",
+  "edat": "2026-06-03",
+  "hop1_doc": "PMID:31853893",
+  "judge_best": true
+ },
+ "q0070": {
+  "recent_doc": "PMID:42220801",
+  "edat": "2026-06-01",
+  "hop1_doc": "PMID:42574692",
+  "judge_best": true
+ },
+ "q0071": {
+  "recent_doc": "PMID:42366049",
+  "edat": "2026-06-28",
+  "hop1_doc": "PMID:26501573",
+  "judge_best": true
+ },
+ "q0072": {
+  "recent_doc": "PMID:43047756",
+  "edat": "2026-11-18",
+  "hop1_doc": "PMID:1122178",
+  "judge_best": true
+ },
+ "q0073": {
+  "recent_doc": "PMID:42532760",
+  "edat": "2026-07-30",
+  "hop1_doc": "PMC10659251#p4",
+  "judge_best": true
+ },
+ "q0074": {
+  "recent_doc": "PMID:42967896",
+  "edat": "2026-11-01",
+  "hop1_doc": "PMID:16515244",
+  "judge_best": true
+ },
+ "q0075": {
+  "recent_doc": "PMID:42375902",
+  "edat": "2026-06-30",
+  "hop1_doc": "PMC8191126#p16",
+  "judge_best": false
+ },
+ "q0076": {
+  "recent_doc": "PMID:42405367",
+  "edat": "2026-07-06",
+  "hop1_doc": "PMID:42613069",
+  "judge_best": true
+ },
+ "q0077": {
+  "recent_doc": "PMID:42542739",
+  "edat": "2026-08-02",
+  "hop1_doc": "PMC5340010#p10",
+  "judge_best": false
+ },
+ "q0078": {
+  "recent_doc": "PMID:42350364",
+  "edat": "2026-06-25",
+  "hop1_doc": "PMID:20177954",
+  "judge_best": true
+ },
+ "q0079": {
+  "recent_doc": "PMID:42926931",
+  "edat": "2026-10-25",
+  "hop1_doc": "PMC12855303#p0",
+  "judge_best": false
+ },
+ "q0080": {
+  "recent_doc": "PMID:42890435",
+  "edat": "2026-10-17",
+  "hop1_doc": "PMID:43079971",
+  "judge_best": true
+ },
+ "q0081": {
+  "recent_doc": "PMID:42351279",
+  "edat": "2026-06-26",
+  "hop1_doc": "PMID:2408425",
+  "judge_best": true
+ },
+ "q0082": {
+  "recent_doc": "PMID:42661219",
+  "edat": "2026-08-28",
+  "hop1_doc": "PMID:42875224",
+  "judge_best": true
+ },
+ "q0083": {
+  "recent_doc": "PMID:42629597",
+  "edat": "2026-08-21",
+  "hop1_doc": "PMID:6229564",
+  "judge_best": true
+ },
+ "q0084": {
+  "recent_doc": "PMID:42232176",
+  "edat": "2026-06-03",
+  "hop1_doc": "PMID:42621108",
+  "judge_best": true
+ },
+ "q0085": {
+  "recent_doc": "PMID:42601754",
+  "edat": "2026-08-15",
+  "hop1_doc": "PMID:42378189",
+  "judge_best": true
+ },
+ "q0086": {
+  "recent_doc": "PMID:42371186",
+  "edat": "2026-06-29",
+  "hop1_doc": "PMID:42460664",
+  "judge_best": true
+ },
+ "q0087": {
+  "recent_doc": "PMID:42519145",
+  "edat": "2026-07-28",
+  "hop1_doc": "PMID:2060525",
+  "judge_best": true
+ },
+ "q0088": {
+  "recent_doc": "PMID:42320594",
+  "edat": "2026-06-19",
+  "hop1_doc": "PMC10995494#p4",
+  "judge_best": false
+ },
+ "q0089": {
+  "recent_doc": "PMID:42888567",
+  "edat": "2026-10-17",
+  "hop1_doc": "PMC12743994#p0",
+  "judge_best": false
+ },
+ "q0090": {
+  "recent_doc": "PMID:42604874",
+  "edat": "2026-08-16",
+  "hop1_doc": "PMID:15494617",
+  "judge_best": false
+ },
+ "q0091": {
+  "recent_doc": "PMID:42366644",
+  "edat": "2026-06-29",
+  "hop1_doc": "PMID:17937066",
+  "judge_best": true
+ },
+ "q0092": {
+  "recent_doc": "PMID:42993875",
+  "edat": "2026-11-06",
+  "hop1_doc": "PMC8133135#p3",
+  "judge_best": false
+ },
+ "q0093": {
+  "recent_doc": "PMID:42292257",
+  "edat": "2026-06-15",
+  "hop1_doc": "PMID:30085989",
+  "judge_best": false
+ },
+ "q0094": {
+  "recent_doc": "PMID:42559157",
+  "edat": "2026-08-06",
+  "hop1_doc": "PMID:42868842",
+  "judge_best": true
+ },
+ "q0095": {
+  "recent_doc": "PMID:42923111",
+  "edat": "2026-10-24",
+  "hop1_doc": "PMID:42438169",
+  "judge_best": true
+ },
+ "q0096": {
+  "recent_doc": "PMID:42538528",
+  "edat": "2026-07-31",
+  "hop1_doc": "PMID:27228047",
+  "judge_best": true
+ },
+ "q0097": {
+  "recent_doc": "PMID:42585975",
+  "edat": "2026-08-12",
+  "hop1_doc": "PMID:7468564",
+  "judge_best": true
+ },
+ "q0098": {
+  "recent_doc": "PMID:42871888",
+  "edat": "2026-10-14",
+  "hop1_doc": "PMID:2960711",
+  "judge_best": false
+ },
+ "q0099": {
+  "recent_doc": "PMID:42503698",
+  "edat": "2026-07-27",
+  "hop1_doc": "PMID:42451065",
+  "judge_best": true
+ },
+ "q0100": {
+  "recent_doc": "PMID:42590848",
+  "edat": "2026-08-13",
+  "hop1_doc": "PMID:8733393",
+  "judge_best": false
+ },
+ "q0101": {
+  "recent_doc": "PMID:42735561",
+  "edat": "2026-09-14",
+  "hop1_doc": "PMC10584725#p4",
   "judge_best": true
  }
 }
