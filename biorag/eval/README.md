@@ -101,6 +101,32 @@ against its document and that hop 2 is new evidence. Unlike v2, questions are no
 retriever finds their documents, nor by closed-book correctness. `meta.json` records each question's recent
 paper and Entrez date; `bench_recent_twice/` repeats every question (`_r2`) for the second-pass run.
 
+**Results (2026-12-12; 64 questions; GPT-6 Luna answers, GPT-6.1 Terra judges; `results/compare_recent_*.json`).**
+Source: 36,493 recent papers → 506 candidate chains → 64 that passed the fact check (t2 42, t5 22).
+
+| run | answer acc | recall@10 | all-hops R@10 |
+| --- | --- | --- | --- |
+| `recent_baseline_none` (closed book) | 0.234 | – | – |
+| `recent_baseline_bm25` | 0.391 | 0.227 | 0.031 |
+| `recent_baseline_fusion` (BM25 + dense, no KG) | 0.391 | 0.313 | 0.078 |
+| `recent_kg_pop_none` (seed KG only) | 0.469 | 0.313 | 0.078 |
+| `recent_kg_learn` (seed KG + query-time learning) | 0.391 | 0.305 | 0.063 |
+| `recent_kg_learn_twice` (second pass, `_r2`) | 0.406 | 0.313 | 0.078 |
+| **`recent_kg_offline`** (seed KG + recent-paper triples) | **0.594** | **0.406** | **0.125** |
+
+Paired tests (exact McNemar, bootstrap 95% CI of the accuracy difference):
+
+- **Primary: offline KG vs fusion is 25 → 38 correct (16 fixed, 3 broken), p = 0.004, +20.3 pts [+7.8, +32.8].**
+- Learning during queries vs fusion is 25 → 25, p = 1.0.
+- Second pass vs fusion is 25 → 26, p = 1.0.
+- Seed KG → offline KG (the value of the new facts) is 30 → 38, p = 0.096, +12.5 pts [0, +25].
+- Seed KG → learning during queries is 30 → 25 (2 fixed, 7 broken), p = 0.18.
+- No retrieval → fusion is 15 → 25, p = 0.052.
+
+Caveat: to stay under budget (~$0.0008 per paper, ~$30 for all 36.5k), the offline KG was built from 4,326
+recent papers (`build_full_kg --pool`): every question's recent gold paper and top-10 BM25/dense hits, plus 4,000
+random recent papers. A full build would contain the same gold papers plus more distractors.
+
 ## Files
 
 ```

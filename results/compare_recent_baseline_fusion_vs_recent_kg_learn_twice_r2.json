@@ -1,0 +1,50 @@
+{
+ "a": "recent_baseline_fusion",
+ "b": "recent_kg_learn_twice (_r2 pass)",
+ "n": 64,
+ "correct_a": 25,
+ "correct_b": 26,
+ "fixed": 5,
+ "broken": 4,
+ "mcnemar_p": 1.0,
+ "fixed_qids": [
+  "q0009",
+  "q0011",
+  "q0012",
+  "q0015",
+  "q0037"
+ ],
+ "broken_qids": [
+  "q0016",
+  "q0031",
+  "q0063",
+  "q0064"
+ ],
+ "answer_acc": {
+  "a": 0.390625,
+  "b": 0.40625,
+  "diff": 0.015625,
+  "ci95": [
+   -0.078125,
+   0.109375
+  ]
+ },
+ "recall@10": {
+  "a": 0.3125,
+  "b": 0.3125,
+  "diff": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "all_hops_recall@10": {
+  "a": 0.078125,
+  "b": 0.078125,
+  "diff": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ }
+}
