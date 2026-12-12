@@ -29,3 +29,21 @@ def test_paired_counts_fixed_and_broken_on_shared_questions():
     assert (r["fixed"], r["broken"]) == (2, 1)
     assert r["fixed_qids"] == ["q3", "q4"] and r["broken_qids"] == ["q2"]
     assert r["recall@10"]["diff"] == pytest.approx((0.5 + 0 + 0 + 1) / 4)
+
+
+def test_compare_pools_repeats_with_sign_test(monkeypatch):
+    import pandas as pd
+
+    from biorag.eval import compare as cmp
+
+    acc = {("A", "r1"): [0, 0, 1, 0], ("A", "r2"): [0, 1, 1, 0],
+           ("B", "r1"): [1, 1, 1, 0], ("B", "r2"): [1, 0, 1, 1]}
+    monkeypatch.setattr(cmp, "_load", lambda exp, d, suffix=None: pd.DataFrame(
+        {"answer_acc": acc[(exp, d)]}, index=["q1", "q2", "q3", "q4"]))
+    res = cmp.compare("A", "B", "r1", reps=["r2"], n_boot=200)
+    assert res["reps"] == 2 and res["n"] == 4
+    assert res["acc_per_rep"] == {"a": [0.25, 0.5], "b": [0.75, 0.75]}
+    assert (res["b_higher"], res["a_higher"]) == (2, 0)   # q1 1.0 vs 0, q4 0.5 vs 0; q2 tie, q3 tie
+    assert res["sign_test_p"] == cmp.mcnemar_exact(2, 0)
+    assert abs(res["answer_acc"]["diff"] - 0.375) < 1e-9
+    assert "mcnemar_p" not in res

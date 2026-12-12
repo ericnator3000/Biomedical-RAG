@@ -66,3 +66,21 @@ def test_parse_recent_check():
     assert br.parse_recent_check(json.dumps(ok)) == ok
     for bad in ({"new": False}, {"fact2_passage": 1}, {"fact1_passage": None}, {"clear": "yes"}):
         assert br.parse_recent_check(json.dumps({**ok, **bad})) is None
+
+
+def test_check_retries_hop1_doc_when_only_fact1_is_missing(monkeypatch):
+    ok = {"fact1_passage": 1, "fact2_passage": 2, "correct": True, "new": True, "clear": True, "best": False}
+    no_fact1 = {**ok, "fact1_passage": None, "correct": False}
+    verdicts = {"old1": no_fact1, "old2": ok}
+    monkeypatch.setattr(br, "_verdict", lambda kg, corpus, cand: verdicts[cand["hop1_doc"]])
+
+    class FakeSupport:
+        def doc(self, a, b, exclude=()):
+            return next((d for d in ("old1", "old2") if d not in exclude), None)
+
+    cand = {"chain": ["D", "indication_rev", "X", "drug_effect", "E"], "hop1_doc": "old1", "recent_doc": "new"}
+    got = br.check(None, None, cand, FakeSupport(), retries=2)
+    assert got is not None and got[0]["hop1_doc"] == "old2"
+    assert br.check(None, None, cand) is None                       # no retries without support
+    verdicts["old1"] = {**no_fact1, "new": False}                    # fails on novelty: not fixable
+    assert br.check(None, None, cand, FakeSupport(), retries=2) is None

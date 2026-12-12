@@ -1,0 +1,4 @@
+exp_id: recent_terra_baseline_fusion
+retrieval: {mode: fusion}     # BM25 + dense RRF, no KG: the primary control
+bench: {dir: bench_recent}
+llm: {answer_model: gpt-6.1-terra, judge_model: gpt-6-luna}   # second answer model (judge must differ)

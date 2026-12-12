@@ -147,9 +147,15 @@ def parse_recent_check(text: str) -> dict | None:
     return v
 
 
-def check(kg: KGIndex, corpus, cand) -> dict | None:
-    """Judge verdict for a candidate (parse_recent_check), or None."""
-    from biorag.common.llm import LLMError, complete
+def hop1_fixable(v) -> bool:
+    """Judge verdict that fails only because passage 1 doesn't state fact 1: worth retrying with another hop-1 doc."""
+    return (isinstance(v, dict) and v.get("fact2_passage") == 2 and v.get("new") is True and v.get("clear") is True
+            and v.get("fact1_passage") != 1)
+
+
+def _verdict(kg: KGIndex, corpus, cand) -> dict | None:
+    """The judge's raw JSON verdict for a candidate, or None if the call or JSON failed."""
+    from biorag.common.llm import BudgetExhausted, LLMError, complete
 
     chain, question, hop1_doc, recent_doc = cand["chain"], cand["question"], cand["hop1_doc"], cand["recent_doc"]
     docs = [corpus.get(hop1_doc), corpus.get(recent_doc)]
@@ -157,11 +163,31 @@ def check(kg: KGIndex, corpus, cand) -> dict | None:
     prompt = RECENT_CHECK_PROMPT.format(question=question, answer=kg.name[chain[2]], f1=_fact(kg, *chain[0:3]),
                                  f2=_fact(kg, *chain[2:5]), passages=passages)
     try:
-        return parse_recent_check(complete(prompt, role="judge", qid=QID, json=True))
-    except (LLMError, ValueError) as e:
-        if "cap reached" in str(e):
-            raise
+        v = json.loads(complete(prompt, role="judge", qid=QID, json=True))
+    except BudgetExhausted:
+        raise
+    except (LLMError, ValueError):
         return None
+    return v if isinstance(v, dict) else None
+
+
+def check(kg: KGIndex, corpus, cand, support=None, retries: int = 0) -> tuple[dict, dict] | None:
+    """(candidate, verdict) if it passes parse_recent_check, else None. With support and retries, a candidate that
+    fails only on fact 1 is re-checked with up to `retries` other hop-1 documents (the hop-2 paper stays fixed)."""
+    tried = [cand["hop1_doc"]]
+    for _ in range(retries + 1):
+        v = _verdict(kg, corpus, cand)
+        if v is not None and parse_recent_check(json.dumps(v)):
+            return cand, v
+        if support is None or not hop1_fixable(v):
+            return None
+        d, x = cand["chain"][0], cand["chain"][2]
+        alt = support.doc(d, x, exclude=(cand["recent_doc"], *tried))
+        if not alt:
+            return None
+        tried.append(alt)
+        cand = {**cand, "hop1_doc": alt}
+    return None
 
 
 def build(a, log=print) -> tuple[list[Question], dict]:
@@ -213,8 +239,8 @@ def build(a, log=print) -> tuple[list[Question], dict]:
     cands = cands[: a.max_checks]
 
     with ThreadPoolExecutor(a.workers) as ex:  # 3. fact check
-        ok = list(ex.map(lambda c: check(kg, corpus, c), cands))
-    kept = [{**c, "best": v.get("best") is True} for c, v in zip(cands, ok) if v]
+        ok = list(ex.map(lambda c: check(kg, corpus, c, support, a.hop1_retries), cands))
+    kept = [{**c, "best": v.get("best") is True} for c, v in filter(None, ok)]
     log(f"{len(kept)} passed the fact check {dict(Counter(c['template'] for c in kept))}")
 
     by_topic = defaultdict(list)
@@ -265,6 +291,8 @@ def main(argv=None) -> None:
     ap.add_argument("--max-docs", type=int, default=0, help="recent abstracts read for findings (0 = all)")
     ap.add_argument("--max-checks", type=int, default=600, help="candidate chains fact-checked by the judge")
     ap.add_argument("--n", type=int, default=120, help="questions kept")
+    ap.add_argument("--hop1-retries", type=int, default=2,
+                    help="other hop-1 docs to try when the judge finds fact 1 missing from passage 1")
     ap.add_argument("--draft", choices=["llm", "template"], default="llm")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--dry-run", action="store_true", help="findings and candidates only; no judge or draft calls")

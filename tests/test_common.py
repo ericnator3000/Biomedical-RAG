@@ -56,3 +56,15 @@ def test_provider_quota_error_fails_fast(monkeypatch):
     monkeypatch.setattr(llm, "_check_budget", lambda name: None)
     with pytest.raises(llm.BudgetExhausted):
         llm._openai_provider("hi", "openai:gpt-6-luna", 0.0, False)
+
+
+def test_cache_salt_only_changes_salted_roles(monkeypatch):
+    from biorag.common import llm
+
+    monkeypatch.delenv("BIORAG_LLM_SALT", raising=False)
+    assert llm._cache_salt("answer") == ""
+    monkeypatch.setenv("BIORAG_LLM_SALT", "rep2")
+    assert llm._cache_salt("answer") != ""
+    assert llm._cache_salt("judge") == "" and llm._cache_salt("extract") == ""
+    monkeypatch.setenv("BIORAG_LLM_SALT_ROLES", "answer,judge")
+    assert llm._cache_salt("judge") != ""

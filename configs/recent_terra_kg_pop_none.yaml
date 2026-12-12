@@ -1,0 +1,4 @@
+exp_id: recent_terra_kg_pop_none
+kg: {population: none}        # seed KG only, no learning: graph structure without the new facts
+bench: {dir: bench_recent}
+llm: {answer_model: gpt-6.1-terra, judge_model: gpt-6-luna}   # second answer model (judge must differ)

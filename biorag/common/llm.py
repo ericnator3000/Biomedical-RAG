@@ -404,6 +404,14 @@ def cache_dir() -> Path:
     return shared_dir() / "llm_cache"
 
 
+def _cache_salt(role: str) -> str:
+    """Repeat runs: $BIORAG_LLM_SALT (e.g. "rep2") gives the roles in $BIORAG_LLM_SALT_ROLES (default: answer) fresh
+    cache entries, so a rerun samples new answers instead of replaying cached ones. Unset: no salt, keys unchanged."""
+    salt = os.environ.get("BIORAG_LLM_SALT", "")
+    roles = os.environ.get("BIORAG_LLM_SALT_ROLES", "answer").split(",")
+    return f"\x00salt={salt}" if salt and role in roles else ""
+
+
 def cache_key(prompt: str, model: str, temperature: float, json: bool) -> str:
     payload = _json.dumps([prompt, model, float(temperature), bool(json)], ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -444,7 +452,7 @@ def complete(prompt: str, *, role: str, qid: str | None = None, model: str | Non
     is_mock = provider is _mock_provider
     use_cache = cache_enabled() and not is_mock
 
-    key = cache_key(prompt, model, temperature, json)
+    key = cache_key(prompt + _cache_salt(role), model, temperature, json)
     if use_cache and (hit := _cache_get(key)) is not None:
         cost.log(qid, role, tokens_in=hit.get("tokens_in", 0), tokens_out=hit.get("tokens_out", 0),
                  llm_calls=1)
