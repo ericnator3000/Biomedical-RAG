@@ -16,6 +16,9 @@ data_recent/recent_docs.json); --out-name changes the output file (kg.offline_pa
 offline KG (seed KG + every recent paper):
     BIORAG_DATA=data_recent BIORAG_SHARED=data_local python -m biorag.data.build_full_kg \
         --docs data_recent/recent_docs.json --out-name full_kg_recent.parquet
+That is ~$0.0008/paper with GPT-6 Luna (~$30 for 36.5k papers), so run_recent.sh builds it from a recent-paper
+subset that matches what a full build would give the benchmark: every question's gold docs and top --k search hits
+that are recent, plus --random other recent papers as distractors (--pool restricts to recent_docs.json).
 """
 from __future__ import annotations
 
@@ -32,16 +35,29 @@ from biorag.common.paths import data_dir
 QID = "offline_build"
 
 
-def doc_set(bench_dir: str, k: int, n_random: int, seed: int) -> list[str]:
+def doc_set(bench_dir: str, k: int, n_random: int, seed: int, pool: list[str] | None = None,
+            gold: bool = False) -> list[str]:
+    """Search hits of every question (+ gold docs if gold) + n_random random docs; only docs in pool if given."""
+    import random
+
     from biorag.data import corpus, retrieval
     from biorag.eval.benchmark import read_questions
 
+    allowed = set(pool) if pool is not None else None
+    ok = (lambda d: d in allowed) if allowed is not None else (lambda d: True)
     ids: dict[str, None] = {}
     for q in read_questions(bench_dir):
-        for h in retrieval.bm25_search(q.question, k) + retrieval.dense_search(q.question, k):
-            ids[h.doc_id] = None
-    for d in corpus.sample(n_random, seed):
-        ids[d.doc_id] = None
+        hits = [h.doc_id for h in retrieval.bm25_search(q.question, k) + retrieval.dense_search(q.question, k)]
+        for d in (list(q.gold_doc_ids) if gold else []) + hits:
+            if ok(d):
+                ids[d] = None
+    if pool is None:
+        sample = [d.doc_id for d in corpus.sample(n_random, seed)]
+    else:
+        rest = sorted(set(pool) - set(ids))
+        sample = random.Random(seed).sample(rest, min(n_random, len(rest)))
+    for d in sample:
+        ids[d] = None
     return list(ids)
 
 
@@ -59,6 +75,9 @@ def main(argv=None) -> None:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--limit", type=int, default=None, help="only the first N docs (smoke test)")
     ap.add_argument("--docs", default=None, help="JSON list/object of doc IDs to extract from instead")
+    ap.add_argument("--pool", default=None,
+                    help="with --bench: keep only docs in this JSON list/object (e.g. recent_docs.json), "
+                         "add every question's gold docs, and draw --random from the pool")
     ap.add_argument("--out-name", default="full_kg.parquet", help="output file name in $BIORAG_DATA")
     a = ap.parse_args(argv)
     cfg = config.load(a.config)
@@ -69,7 +88,8 @@ def main(argv=None) -> None:
     if a.docs:
         docs = list(json.loads(Path(a.docs).read_text(encoding="utf-8")))[: a.limit]
     else:
-        docs = doc_set(a.bench, a.k, a.random, int(cfg.seed))[: a.limit]
+        pool = list(json.loads(Path(a.pool).read_text(encoding="utf-8"))) if a.pool else None
+        docs = doc_set(a.bench, a.k, a.random, int(cfg.seed), pool, gold=bool(a.pool))[: a.limit]
     stem = Path(a.out_name).stem
     (out / f"{stem}_docs.json").write_text(json.dumps(docs), encoding="utf-8")
     print(f"{len(docs)} docs; extractor PROMPT_VERSION={extractor.PROMPT_VERSION}", flush=True)
@@ -86,6 +106,9 @@ def main(argv=None) -> None:
         for i, f in enumerate(as_completed(futures), 1):
             try:
                 triples = f.result()
+            except llm.BudgetExhausted:  # every later call would fail too: stop without saving a partial KG
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
             except Exception as e:  # one bad document must not sink the build
                 failed += 1
                 print(f"  {futures[f]}: {type(e).__name__}: {e}", flush=True)

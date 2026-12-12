@@ -39,3 +39,20 @@ def test_shared_dir_holds_llm_cache_and_spend(monkeypatch, tmp_path):
     assert llm.cache_dir() == tmp_path / "recent" / "llm_cache"
     monkeypatch.setenv("BIORAG_SHARED", str(tmp_path / "base"))
     assert llm.cache_dir() == tmp_path / "base" / "llm_cache" and paths.data_dir() == tmp_path / "recent"
+
+
+def test_provider_quota_error_fails_fast(monkeypatch):
+    import pytest
+
+    from biorag.common import llm
+
+    assert llm._is_quota_error(Exception("Error code: 429 - Your organization has reached its configured "
+                                         "enforced spend limit."))
+    assert llm._is_quota_error(Exception("insufficient_quota"))
+    assert not llm._is_quota_error(Exception("Rate limit reached for requests per min"))
+    assert issubclass(llm.BudgetExhausted, llm.LLMError)
+    monkeypatch.setattr(llm, "_provider_quota_error", "limit reached")
+    monkeypatch.setattr(llm, "_openai_client", object())
+    monkeypatch.setattr(llm, "_check_budget", lambda name: None)
+    with pytest.raises(llm.BudgetExhausted):
+        llm._openai_provider("hi", "openai:gpt-6-luna", 0.0, False)

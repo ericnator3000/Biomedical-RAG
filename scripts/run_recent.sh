@@ -19,8 +19,9 @@ if run corpus; then  # data_recent/: base corpus + recent papers, BM25, dense ve
   $PY -m biorag.data.build_dense --corpus data_recent/corpus.parquet --out data_recent --base data_local
 fi
 export BIORAG_DATA=data_recent
-if run kg; then      # offline KG: seed KG + triples extracted from every recent paper
-  $PY -m biorag.data.build_full_kg --docs data_recent/recent_docs.json --out-name full_kg_recent.parquet
+if run kg; then      # offline KG: seed KG + triples from recent papers (gold + search hits + 4000 random)
+  $PY -m biorag.data.build_full_kg --bench bench_recent --pool data_recent/recent_docs.json --k 10 --random 4000 \
+    --out-name full_kg_recent.parquet
 fi
 if run bench; then   # bench_recent/ and bench_recent_twice/
   $PY -m biorag.eval.build_benchmark_recent --out bench_recent

@@ -57,6 +57,13 @@ class LLMError(RuntimeError):
     pass
 
 
+class BudgetExhausted(LLMError):
+    """The local cap (BIORAG_LLM_MAX_USD) or the provider account's spend limit is reached: stop, don't retry."""
+
+
+_provider_quota_error: str | None = None  # set once the provider reports its account limit; later calls fail fast
+
+
 # --------------------------------------------------------------------------- configuration
 
 _active_cfg = None
@@ -208,7 +215,7 @@ def _check_budget(name: str) -> None:
     with _spend_lock:
         spent = spent_usd()
     if spent >= cap:
-        raise LLMError(f"OpenAI spending cap reached: ${spent:.2f} of ${cap:.2f} (BIORAG_LLM_MAX_USD)")
+        raise BudgetExhausted(f"OpenAI spending cap reached: ${spent:.2f} of ${cap:.2f} (BIORAG_LLM_MAX_USD)")
 
 
 def _add_spend(name: str, tokens_in: int, tokens_out: int) -> None:
@@ -229,14 +236,16 @@ def _bare(model: str, prefix: str) -> str:
 
 
 def _openai_provider(prompt, model, temperature, json):
-    global _openai_client
+    global _openai_client, _provider_quota_error
     import openai  # optional dependency
 
     if _openai_client is None:
         _load_env_file()
-        _openai_client = openai.OpenAI(max_retries=4)  # OPENAI_API_KEY, OPENAI_BASE_URL
+        _openai_client = openai.OpenAI(max_retries=4, timeout=300)  # OPENAI_API_KEY, OPENAI_BASE_URL
     name = _bare(model, "openai:")
     _check_budget(name)
+    if _provider_quota_error:
+        raise BudgetExhausted(_provider_quota_error)
     kwargs = {}
     if json:
         # JSON mode requires the word "JSON" in the instructions or input
@@ -247,6 +256,11 @@ def _openai_provider(prompt, model, temperature, json):
     try:
         _throttle()
         resp = _openai_client.responses.create(model=name, input=prompt, **kwargs)
+    except openai.RateLimitError as e:
+        if _is_quota_error(e):
+            _provider_quota_error = f"OpenAI account spend limit / quota reached: {e}"
+            raise BudgetExhausted(_provider_quota_error) from e
+        raise
     except openai.BadRequestError as e:
         if "temperature" not in str(e) or "temperature" not in kwargs:
             raise
@@ -261,6 +275,12 @@ def _openai_provider(prompt, model, temperature, json):
         raise LLMError(f"{name} returned no text (status {getattr(resp, 'status', None)!r})")
     # output_tokens includes reasoning tokens, which are billed as output
     return text, (usage.input_tokens if usage else 0), (usage.output_tokens if usage else 0)
+
+
+def _is_quota_error(e: Exception) -> bool:
+    """A 429 that waiting won't fix: the account's spend limit or quota (not a per-minute rate limit)."""
+    msg = str(e).lower()
+    return "insufficient_quota" in msg or "spend limit" in msg or "exceeded your current quota" in msg
 
 
 _gemini_client = None
