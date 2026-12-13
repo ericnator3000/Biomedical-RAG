@@ -139,6 +139,41 @@ Paired tests. For a single run: exact McNemar. Pooled over the 3 repeats: an exa
 
 So the stronger model shows the same direction, but its gain over fusion is not significant on a single run.
 
+**Speed and cost.**
+
+*Measurement:*
+- Questions ran one at a time on one machine.
+- Seconds per question come from the per-question log lines and stage timestamps in `data_recent/step3c.log`. They are averaged over repeats 2 and 3, where every answer was a fresh API call.
+- The answer call is not timed on its own, and the baseline times include loading the search indexes. Read them as about ±1 s.
+- Tokens per question come from `runs/recent/*/cost.json`. They are priced at Luna $0.10 / $0.50 and Terra $1 / $5 per million input / output tokens.
+
+| run | s / question | search only (no LLM) | answer output tokens | $ / question |
+| --- | --- | --- | --- | --- |
+| `recent_baseline_none` | ~9.3 | – | 1,203 | 0.00061 |
+| `recent_baseline_bm25` | ~5.7 | ~0.01 s | 696 | 0.00062 |
+| `recent_baseline_fusion` | ~5.0 | ~0.1 s | 552 | 0.00057 |
+| `recent_kg_pop_none` | ~6.4 | ~0.6 s | 554 | 0.0038 (0.00075 without claim checking) |
+| **`recent_kg_offline`** | **~4.8** | ~0.6 s | 336 | **0.0017 (0.0007 without claim checking)** |
+| `recent_kg_learn` | ~21 live (~7 with paper reading cached) | ~0.5 s | 569 | 0.0068 |
+
+Claim checking is the Terra call (`verify/llm_judge`) that labels the answer's claims. The offline KG does not need it to answer.
+
+*Findings:*
+- **Search time:** graph search costs about 0.5 s more than fusion. But offline-KG answers are shorter, so a question takes about as long overall.
+- **Graph load:** loading the 4.1M-triple KG takes about 3.5 min per process. A server would pay this once.
+- **Query-time learning** reads about 10 papers with the extract model per question. That makes it about 4× slower and about 10× costlier than fusion.
+
+*One-time cost of the offline KG:*
+- **Money:** extracting all 56,348 recent papers with Luna cost about $24.70, about $0.00044 per paper (from the spend counter before and after the build).
+- **Time:** about 2.8 h in one go. The serialized linking step caps throughput at about 5.6 papers/s, whatever the worker count. Our build took about 3.9 h because of a spend-limit stop and a restart.
+- **Updates:** each new paper is read once, about $0.44 per 1,000 papers. All of PubMed (about 4k papers a day) would cost roughly $1.80 a day; this is an extrapolation, not a measurement.
+
+*Spreading the build over questions:*
+- **101 questions:** about $0.24 per question, or about $2 per extra correct answer over fusion.
+- **10,000 questions:** about $0.0025 per question.
+- **Against query-time learning:** the offline KG is cheaper in total after roughly 5,000–6,000 questions, and it is more accurate and faster at every volume.
+- **Corpus size:** build cost grows with the number of papers, not the number of questions.
+
 **Earlier 64-question version (2026-12-12).**
 - Built from 36,493 recent papers. The offline KG came from a 4,326-paper subset: gold papers, search hits, and 4,000 random papers.
 - Result: fusion 25/64 → offline KG 38/64, p = 0.004.
