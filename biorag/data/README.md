@@ -18,7 +18,8 @@ Everything here reads and writes `$BIORAG_DATA` (default `data_local/`, gitignor
 base corpus plus PubMed abstracts that entered PubMed on or after 2026-06-01 (fetched with
 `fetch_corpus --min-edat`, reviews and guidelines skipped), `recent_docs.json` (`{doc_id: Entrez date}`) and
 `bm25/`, and hard-links the static files; `build_dense --base data_local` embeds only the new rows, and
-`build_full_kg --docs data_recent/recent_docs.json --out-name full_kg_recent.parquet` builds its offline KG. Run
+`build_full_kg --docs data_recent/recent_docs.json --out-name full_kg_recent.parquet` builds its offline KG; add later papers with `build_full_kg --docs <ids> --base full_kg_recent.parquet`, which
+extracts only the docs not already in `full_kg_recent_docs.json` (same KG as a full rebuild). Run
 against it with `BIORAG_DATA=data_recent BIORAG_SHARED=data_local` so the LLM cache and spend total are shared.
 
 ## API

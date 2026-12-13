@@ -166,7 +166,7 @@ Claim checking (`verifier: llm`) is one Luna call that splits the answer into cl
 *One-time cost of the offline KG:*
 - **Money:** extracting all 56,348 recent papers with Luna cost about $24.70, about $0.00044 per paper (from the spend counter before and after the build).
 - **Time:** about 2.8 h in one go. The serialized linking step caps throughput at about 5.6 papers/s, whatever the worker count. Our build took about 3.9 h because of a spend-limit stop and a restart.
-- **Updates:** each new paper is read once, about $0.44 per 1,000 papers. All of PubMed (about 4k papers a day) would cost roughly $1.80 a day; this is an extrapolation, not a measurement.
+- **Updates:** `build_full_kg --base full_kg_recent.parquet --docs <ids>` loads the saved KG and extracts only papers not already in it, giving the same KG as a full rebuild. Each new paper is read once, about $0.44 per 1,000 papers, plus about 1–2 min to load and save the KG (55 s load measured on the 4.1M-triple KG). A full rebuild is needed only when the extractor prompt, relation list, extract model, linker index or seed KG changes. All of PubMed (about 4k papers a day) would cost roughly $1.80 a day; this is an extrapolation, not a measurement.
 
 *Spreading the build over questions:*
 - **101 questions:** about $0.24 per question, or about $2 per extra correct answer over fusion.
