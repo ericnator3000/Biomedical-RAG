@@ -152,11 +152,11 @@ So the stronger model shows the same direction, but its gain over fusion is not 
 | `recent_baseline_none` | ~9.3 | – | 1,203 | 0.00061 |
 | `recent_baseline_bm25` | ~5.7 | ~0.01 s | 696 | 0.00062 |
 | `recent_baseline_fusion` | ~5.0 | ~0.1 s | 552 | 0.00057 |
-| `recent_kg_pop_none` | ~6.4 | ~0.6 s | 554 | 0.0038 (0.00075 without claim checking) |
-| **`recent_kg_offline`** | **~4.8** | ~0.6 s | 336 | **0.0017 (0.0007 without claim checking)** |
-| `recent_kg_learn` | ~21 live (~7 with paper reading cached) | ~0.5 s | 569 | 0.0068 |
+| `recent_kg_pop_none` | ~6.4 | ~0.6 s | 554 | 0.0038 (0.00061 without claim checking) |
+| **`recent_kg_offline`** | **~4.8** | ~0.6 s | 336 | **0.0017 (0.00054 without claim checking)** |
+| `recent_kg_learn` | ~21 live (~7 with paper reading cached) | ~0.5 s | 569 | 0.0068 (0.0044 without claim checking) |
 
-Claim checking is the Terra call (`verify/llm_judge`) that labels the answer's claims. The offline KG does not need it to answer.
+Claim checking (`verifier: llm`) is one Luna call that splits the answer into claims, plus Terra calls that label any claim not already an edge in the KG. It labels the answer after it is written, so a deployed system can skip it. Without it, the KG runs make no LLM call besides the answer: linking (scispaCy + SapBERT), path ranking and PPR all run locally.
 
 *Findings:*
 - **Search time:** graph search costs about 0.5 s more than fusion. But offline-KG answers are shorter, so a question takes about as long overall.
@@ -171,7 +171,7 @@ Claim checking is the Terra call (`verify/llm_judge`) that labels the answer's c
 *Spreading the build over questions:*
 - **101 questions:** about $0.24 per question, or about $2 per extra correct answer over fusion.
 - **10,000 questions:** about $0.0025 per question.
-- **Against query-time learning:** the offline KG is cheaper in total after roughly 5,000–6,000 questions, and it is more accurate and faster at every volume.
+- **Against query-time learning:** the offline KG is cheaper in total after roughly 5,000–6,500 questions, and it is more accurate and faster at every volume.
 - **Corpus size:** build cost grows with the number of papers, not the number of questions.
 
 **Earlier 64-question version (2026-12-12).**
