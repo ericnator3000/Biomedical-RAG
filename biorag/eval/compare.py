@@ -116,7 +116,7 @@ def main(argv=None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     name = f"compare_{args.a}_vs_{args.b}{args.b_suffix or ''}{'_reps' if args.reps else ''}.json"
     (out / name).write_text(json.dumps(res, indent=1), encoding="utf-8")
-    if "answer_acc" in res:
+    if "mcnemar_p" in res:
         print(f"{res['a']} -> {res['b']}: n={res['n']} correct {res['correct_a']} -> {res['correct_b']}, "
               f"fixed {res['fixed']}, broke {res['broken']}, McNemar p={res['mcnemar_p']:.3f}")
     if "sign_test_p" in res:

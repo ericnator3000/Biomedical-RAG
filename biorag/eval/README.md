@@ -101,31 +101,48 @@ against its document and that hop 2 is new evidence. Unlike v2, questions are no
 retriever finds their documents, nor by closed-book correctness. `meta.json` records each question's recent
 paper and Entrez date; `bench_recent_twice/` repeats every question (`_r2`) for the second-pass run.
 
-**Results (2026-12-12; 64 questions; GPT-6 Luna answers, GPT-6.1 Terra judges; `results/compare_recent_*.json`).**
-Source: 36,493 recent papers → 506 candidate chains → 64 that passed the fact check (t2 42, t5 22).
+**Results (final, 2026-12-13).**
 
-| run | answer acc | recall@10 | all-hops R@10 |
-| --- | --- | --- | --- |
-| `recent_baseline_none` (closed book) | 0.234 | – | – |
-| `recent_baseline_bm25` | 0.391 | 0.227 | 0.031 |
-| `recent_baseline_fusion` (BM25 + dense, no KG) | 0.391 | 0.313 | 0.078 |
-| `recent_kg_pop_none` (seed KG only) | 0.469 | 0.313 | 0.078 |
-| `recent_kg_learn` (seed KG + query-time learning) | 0.391 | 0.305 | 0.063 |
-| `recent_kg_learn_twice` (second pass, `_r2`) | 0.406 | 0.313 | 0.078 |
-| **`recent_kg_offline`** (seed KG + recent-paper triples) | **0.594** | **0.406** | **0.125** |
+- **Setup:** 101 questions; GPT-6 Luna answers, GPT-6.1 Terra judges. Comparisons are in `results/compare_recent_*.json`; files ending `_reps.json` are pooled over the 3 repeats.
+- **Source:** 56,348 recent papers (Entrez date 2026-06-01 to 2026-12-11) gave 661 candidate chains, of which 101 passed the fact check (t2 65, t5 36).
+- **Offline KG:** `recent_kg_offline` uses an offline KG extracted from every recent paper. That added 104,537 triples to the seed KG, at about $0.0005 per paper.
+- **Repeats:** every config ran 3 times. `BIORAG_LLM_SALT=rep2` and `rep3` draw new answers instead of reading them from the cache. Retrieval is deterministic, so the recall columns are identical across repeats.
 
-Paired tests (exact McNemar, bootstrap 95% CI of the accuracy difference):
+| run | answer acc, repeats 1 / 2 / 3 | mean | recall@10 | all-hops R@10 |
+| --- | --- | --- | --- | --- |
+| `recent_baseline_none` (closed book) | 0.376 / 0.297 / 0.297 | 0.323 | – | – |
+| `recent_baseline_bm25` | 0.446 / 0.436 / 0.446 | 0.442 | 0.178 | 0.030 |
+| `recent_baseline_fusion` (BM25 + dense, no KG) | 0.515 / 0.535 / 0.515 | 0.521 | 0.267 | 0.040 |
+| `recent_kg_pop_none` (seed KG only) | 0.465 / 0.505 / 0.505 | 0.492 | 0.267 | 0.040 |
+| `recent_kg_learn` (seed KG + query-time learning) | 0.436 / 0.446 / 0.436 | 0.439 | 0.262 | 0.030 |
+| `recent_kg_learn_twice`, second pass (`_r2`) | 0.455 / 0.436 / 0.426 | 0.439 | 0.272 | 0.040 |
+| **`recent_kg_offline`** (seed KG + every recent paper) | **0.634 / 0.634 / 0.673** | **0.647** | **0.322** | **0.099** |
 
-- **Primary: offline KG vs fusion is 25 → 38 correct (16 fixed, 3 broken), p = 0.004, +20.3 pts [+7.8, +32.8].**
-- Learning during queries vs fusion is 25 → 25, p = 1.0.
-- Second pass vs fusion is 25 → 26, p = 1.0.
-- Seed KG → offline KG (the value of the new facts) is 30 → 38, p = 0.096, +12.5 pts [0, +25].
-- Seed KG → learning during queries is 30 → 25 (2 fixed, 7 broken), p = 0.18.
-- No retrieval → fusion is 15 → 25, p = 0.052.
+Paired tests. For a single run: exact McNemar. Pooled over the 3 repeats: an exact sign test over questions whose mean accuracy differs, with a bootstrap 95% CI of the mean accuracy difference.
 
-Caveat: to stay under budget (~$0.0008 per paper, ~$30 for all 36.5k), the offline KG was built from 4,326
-recent papers (`build_full_kg --pool`): every question's recent gold paper and top-10 BM25/dense hits, plus 4,000
-random recent papers. A full build would contain the same gold papers plus more distractors.
+| comparison | single run (repeat 1) | pooled over 3 repeats |
+| --- | --- | --- |
+| **fusion → offline KG (primary)** | 52 → 64, 19 fixed / 7 broken, p = 0.029 | **+12.5 pts [+3.6, +21.8], 24 vs 9 questions, p = 0.014** |
+| seed KG → offline KG (value of the new facts) | 47 → 64, 24 / 7, p = 0.003 | +15.5 pts [+5.9, +25.4], 27 vs 10, p = 0.008 |
+| fusion → query-time learning | 52 → 44, 2 / 10, p = 0.039 | −8.3 pts [−13.5, −3.3], 4 vs 17, p = 0.007 |
+| fusion → learning, second pass | 52 → 46, 2 / 8, p = 0.11 | −8.3 pts [−14.2, −3.0], 5 vs 15, p = 0.041 |
+| seed KG → query-time learning | 47 → 44, 2 / 5, p = 0.45 | −5.3 pts [−9.6, −1.3], 4 vs 11, p = 0.12 |
+| closed book → fusion | 38 → 52, 25 / 11, p = 0.029 | +19.8 pts [+10.2, +29.4], 31 vs 9, p = 0.0007 |
+
+**Second answer model.** Config: `recent_terra_*`, one run each. GPT-6.1 Terra answers and GPT-6 Luna judges, because the judge must differ from the answer model.
+
+| comparison | Terra accuracy | test |
+| --- | --- | --- |
+| closed book → fusion | 0.337 → 0.574 | p < 0.001 |
+| seed KG → offline KG | 0.505 → 0.673 | p = 0.002 |
+| fusion → offline KG | 0.574 → 0.673, +9.9 pts [0.0, +19.8] | 19 fixed / 9 broken, p = 0.087 |
+
+So the stronger model shows the same direction, but its gain over fusion is not significant on a single run.
+
+**Earlier 64-question version (2026-12-12).**
+- Built from 36,493 recent papers. The offline KG came from a 4,326-paper subset: gold papers, search hits, and 4,000 random papers.
+- Result: fusion 25/64 → offline KG 38/64, p = 0.004.
+- The runs are kept in `runs/recent_v64`. The questions are superseded by the 101-question benchmark, whose larger paper set also produced different chains.
 
 ## Files
 

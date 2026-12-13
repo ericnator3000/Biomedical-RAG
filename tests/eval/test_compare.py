@@ -47,3 +47,15 @@ def test_compare_pools_repeats_with_sign_test(monkeypatch):
     assert res["sign_test_p"] == cmp.mcnemar_exact(2, 0)
     assert abs(res["answer_acc"]["diff"] - 0.375) < 1e-9
     assert "mcnemar_p" not in res
+
+
+def test_main_prints_pooled_repeats(monkeypatch, tmp_path, capsys):
+    from biorag.eval import compare as cmp
+
+    monkeypatch.setattr(cmp, "compare", lambda *a, **k: {
+        "a": "A", "b": "B", "n": 4, "reps": 2, "b_higher": 2, "a_higher": 0, "sign_test_p": 0.5,
+        "acc_per_rep": {"a": [0.25, 0.5], "b": [0.75, 0.75]},
+        "answer_acc": {"a": 0.375, "b": 0.75, "diff": 0.375, "ci95": [0.1, 0.6]}})
+    cmp.main(["A", "B", "--reps", "r2", "--out", str(tmp_path)])
+    assert "sign test p=0.5000" in capsys.readouterr().out
+    assert (tmp_path / "compare_A_vs_B_reps.json").exists()

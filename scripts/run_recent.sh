@@ -25,7 +25,7 @@ if run bench; then   # bench_recent/ and bench_recent_twice/: every candidate th
 fi
 if run kg; then      # offline KG: seed KG + triples extracted from every recent paper
   # (a cheaper subset build: --bench bench_recent --pool data_recent/recent_docs.json --k 10 --random 4000)
-  $PY -m biorag.data.build_full_kg --docs data_recent/recent_docs.json --out-name full_kg_recent.parquet
+  $PY -m biorag.data.build_full_kg --docs data_recent/recent_docs.json --out-name full_kg_recent.parquet --workers ${KG_WORKERS:-32}
 fi
 CONFIGS="recent_baseline_none recent_baseline_bm25 recent_baseline_fusion recent_kg_pop_none recent_kg_offline \
          recent_kg_learn recent_kg_learn_twice"
