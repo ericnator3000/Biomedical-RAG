@@ -227,14 +227,15 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 
 \begin{table}[t]
 \centering
-\small
+\footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Setup & Graph & Passage & Unsupp. & Claims \\
+Setup & Graph & Passage & Unsupp.\ (\%) & Total \\
 \midrule
-Seed KG only & 108 & 65 & 33 (16.0\%) & 206 \\
-Query-time learning & 147 & 28 & 39 (18.2\%) & 214 \\
-Offline-updated KG & 188 & 15 & 14 (6.5\%) & 217 \\
+Seed KG only & 108 & 65 & 33 (16.0) & 206 \\
+Query-time learning & 147 & 28 & 39 (18.2) & 214 \\
+Offline KG & 188 & 15 & 14 (6.5) & 217 \\
 \bottomrule
 \end{tabular}
 \caption{Verifier labels for the claims in the answers (repeat 1, 101 questions).}

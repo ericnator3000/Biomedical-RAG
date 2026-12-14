@@ -161,8 +161,8 @@ def fig_cost():
 # ---------------------------------------------------------------- architecture
 def fig_architecture():
     fig, ax = plt.subplots(figsize=(6.4, 2.75))
-    ax.set_xlim(0, 100)
-    ax.set_ylim(-5, 46)
+    ax.set_xlim(-2, 102)  # room for the rounded box padding, which bbox_inches="tight" would clip
+    ax.set_ylim(-6, 46)
     ax.axis("off")
     fs = 6.6
 
@@ -188,7 +188,7 @@ def fig_architecture():
             arrow((px + pw + 0.5, y + h / 2), (x - 0.5, y + h / 2))
 
     # knowledge graph (middle)
-    box(27, 14, 23, 11, "Knowledge graph (UMLS IDs)\ntrusted: PrimeKG + facts\nfrom ≥2 papers\nlearned: 1-paper facts",
+    box(26, 14, 26, 11, "Knowledge graph (UMLS IDs)\ntrusted: PrimeKG + facts\nfrom ≥2 papers\nlearned: 1-paper facts",
         fill="#eaf1f8", edge=BLUE)
     arrow((38.5, 25.4), (38.5, y - 0.4), color=BLUE)
 
@@ -210,7 +210,7 @@ def fig_architecture():
     # verifier
     box(83, 13, 17, 12, "Verifier: claims →\ngraph / passage /\nunsupported\n(GPT-6.1 Terra)")
     arrow((92.5, y - 0.4), (92.5, 25.4))
-    fig.savefig(OUT / "fig_architecture.pdf", bbox_inches="tight")
+    fig.savefig(OUT / "fig_architecture.pdf", bbox_inches="tight", pad_inches=0.03)
     plt.close(fig)
 
 
