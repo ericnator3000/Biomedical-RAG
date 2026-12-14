@@ -307,9 +307,27 @@ TODOS = [
 ]
 
 
+# Who writes each TODO (Person 2 takes the big-picture sections). Must match \todo{n}{person} in report.tex.
+OWNER = {1: 2, 2: 2, 4: 2, 5: 2, 6: 2, 8: 2, 25: 2,
+         3: 1, 7: 1, 10: 1, 19: 1, 20: 1, 27: 1,
+         9: 3, 23: 3, 26: 3,
+         11: 4, 12: 4, 14: 4, 15: 4, 16: 4, 17: 4, 18: 4,
+         13: 5, 21: 5, 22: 5, 24: 5}
+ROLES = {1: "data, retrieval, seed KG, offline build", 2: "forward path; big-picture sections",
+         3: "KG store, extraction, promotion", 4: "benchmark and evaluation",
+         5: "pipeline, verifier, experiment runs"}
+
+
+def words(length: str) -> int:
+    """Rough word target from a length string (captions ~30 words, optional items 0)."""
+    m = re.findall(r"(\d+)(?=\s*words)", length.replace(",", ""))
+    return int(m[-1]) if m else (0 if "optional" in length else 30)
+
+
 def entry(n, where, name, length, write, facts, extra):
     flow = [P(f"TODO {n} · {name}", th),
-            table([["Where in report.tex", "Length"], [where, length]], [4.6 * inch, 1.9 * inch]),
+            table([["Where in report.tex", "Owner", "Length"], [where, f"Person {OWNER[n]}", length]],
+                  [3.7 * inch, 0.9 * inch, 1.9 * inch]),
             P("Write", lab), bullets(write)]
     if facts:
         flow += [P("Use these facts", lab), bullets(facts)]
@@ -320,14 +338,15 @@ def entry(n, where, name, length, write, facts, extra):
 
 def build(out):
     tex = (HERE / "report.tex").read_text(encoding="utf-8")
-    nums = [int(x) for x in re.findall(r"\\todo\{(\d+)\}", tex)]
-    assert nums == list(range(1, len(TODOS) + 1)), f"report.tex TODOs {nums} do not match the guide"
+    found = [(int(n), int(o)) for n, o in re.findall(r"\\todo\{(\d+)\}\{(\d)\}", tex)]
+    assert [n for n, _ in found] == list(range(1, len(TODOS) + 1)), f"report.tex TODOs {found} do not match the guide"
+    assert dict(found) == OWNER, "report.tex owners differ from OWNER in the guide"
 
     S = [P("Writing Guide: Self-Evolving Knowledge Graphs for Biomedical RAG", title),
          P("CMSC723 final report · what to write for every red TODO in paper/report.tex", subtitle), Spacer(1, 8),
          P("<b>How to use this guide.</b> paper/report.tex keeps only text copied from the proposal; everything "
-           "else is a numbered red <font color='#C00000'>[TODO n: …]</font>. Each TODO below has a matching "
-           "entry: where it is, how long it should be, what the text must do, and the facts and numbers to use. "
+           "else is a numbered red <font color='#C00000'>[TODO n, Person k: …]</font>. Each TODO below has a matching "
+           "entry: where it is, who writes it, how long it should be, what the text must do, and the facts and numbers to use. "
            "Write each in your own words, then delete the red marker. Every number comes from the repository "
            "(results/, runs/, biorag/eval/README.md); tables and figures are already in the report.", note),
          P("Headline numbers", h1),
@@ -340,9 +359,16 @@ def build(out):
                 ["<b>Offline-updated KG</b>", "<b>64.7%</b>", "<b>0.322</b>", "<b>0.099</b>"]],
                [3.4 * inch, 0.95 * inch, 0.95 * inch, 1.2 * inch]),
          Spacer(1, 6),
+         P("Who writes what", h1),
+         table([["Person", "Role", "TODOs", "≈ words"]] +
+               [[f"Person {k}", ROLES[k], ", ".join(str(n) for n, *_ in TODOS if OWNER[n] == k),
+                 f"{sum(words(e[3]) for e in TODOS if OWNER[e[0]] == k):,}"] for k in range(1, 6)],
+               [0.75 * inch, 2.45 * inch, 2.4 * inch, 0.9 * inch]),
+         P("Person 2 also edits the two broken proposal sentences listed under TODO 2. Each owner replaces the "
+           "red marker and checks the numbers in their section against the source files.", small),
          P("TODO index", h1),
-         table([["#", "Section", "What"]] + [[str(n), w, t] for n, w, t, *_ in TODOS],
-               [0.35 * inch, 2.75 * inch, 3.4 * inch])]
+         table([["#", "Section", "What", "Owner"]] + [[str(n), w, t, f"P{OWNER[n]}"] for n, w, t, *_ in TODOS],
+               [0.35 * inch, 2.6 * inch, 3.0 * inch, 0.55 * inch])]
     for e in TODOS:
         S += entry(*e)
     S += [CondPageBreak(3.5 * inch), P("Where to find things", h1),
