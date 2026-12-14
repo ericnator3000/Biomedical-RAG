@@ -70,7 +70,8 @@ def table(rows, widths):
 TODOS = [
     (1, "Abstract", "Abstract", "120–150 words, 5–6 sentences",
      ["One sentence each, in this order: the problem; the system; the benchmark; the main result; the "
-      "negative result; the cost result."],
+      "negative result; the cost result.",
+      "Framing: the contribution is empirical evidence about when KG population helps, not a new architecture. Offline KG-RAG and incremental KG updates already exist (see TODO 3); present the system as the vehicle for the findings."],
      ["Problem: multi-hop biomedical questions about findings published after the LLM's training cutoff.",
       "System: RAG with a knowledge graph keyed by UMLS concepts, seeded from PrimeKG, populated either during "
       "queries or offline (incrementally) from new papers.",
@@ -84,16 +85,26 @@ TODOS = [
     (2, "1 Introduction", "Findings, benchmark motivation, contributions", "2 short paragraphs + list, ~200 words",
      ["Paragraph 1: the proposal's hypothesis and what we found instead.",
       "Paragraph 2: why a post-cutoff benchmark is needed.",
-      "An itemized list of 4–5 contributions."],
+      "An itemized list of 4 contributions, all framed as findings (below).",
+      "Framing: the contribution is empirical evidence about when KG population helps, not a new architecture. Offline KG-RAG and incremental KG updates already exist (see TODO 3); present the system as the vehicle for the findings."],
      ["Hypothesis: growing the KG from each user query gives comparable quality to an offline KG at lower cost. "
       "It did not hold: query-time learning hurt accuracy; an offline KG updated incrementally from new papers "
       "helped.",
       "On pre-cutoff questions (bench_v3) the model alone answers 93.8%, so retrieval and KGs cannot show a gain "
       "(Figure 2, top).",
-      "Contributions: (1) KG-RAG with UMLS linking and trusted/learned fact layers; (2) a 101-question benchmark "
-      "whose second hop was published after the cutoff (2026-05-18); (3) the offline-updated KG beats the best "
-      "RAG without a KG by +12.5 points (p = 0.014); (4) query-time learning hurts (−8.3 points, p = 0.007); "
-      "(5) a cost analysis including incremental KG updates."],
+      "Contribution 1 (benchmark): post-cutoff two-hop questions not filtered on retrievability or closed-book "
+      "correctness; standard (pre-cutoff) questions are answered 93.8% from memory, which hides any KG benefit.",
+      "Contribution 2 (where the gain comes from): against BM25 + dense search fused into the same pipeline, "
+      "with paired tests over 3 repeats, an offline KG kept current with new papers gains +12.5 points "
+      "(p = 0.014); the new facts carry the gain (+15.5 over the seed KG, p = 0.008), and graph structure alone "
+      "adds nothing (seed KG 49.2% vs 52.1%).",
+      "Contribution 3 (negative result with a mechanism): query-time KG population is significantly worse than "
+      "plain search (−8.3 points, p = 0.007) because it only reads papers search already found (39 of the 101 "
+      "papers holding the new findings, vs 92 for the offline build).",
+      "Contribution 4 (cost): the offline KG matches no-KG RAG per question (~5 s, ~$0.0005) and stays current "
+      "for ~$0.44 per 1,000 new papers.",
+      "Mention as system details, not contributions: UMLS-keyed facts with per-paper provenance, the 2-paper "
+      "promotion rule, and the incremental update that equals a full rebuild."],
      [("Also edit (grammar in the copied proposal text)", [
          "Paragraph 1, second sentence is broken. Suggested: “However, a complex question like ‘Which complication "
          "of disease X is treated by drug Y?’ may require more than one document retrieval, which can hurt "
@@ -102,20 +113,35 @@ TODOS = [
          "answers against graph and passage evidence and identify unsupported relations.”"]),
       ("Proposal text left out here", ["“We think exploring this concept is practical as many of us use RAGs on a "
                                        "daily basis …” (personal motivation)."])]),
-    (3, "2 Related work", "Fresh-knowledge QA, contamination, incremental KGs", "1 paragraph, ~100 words",
-     ["Add the related work the proposal did not cover, and say how our work differs."],
-     ["Benchmarks for knowledge that changes over time or appears after a model's cutoff (candidates to check "
+    (3, "2 Related work", "Prior KG-RAG, fresh-knowledge QA, contamination", "1–2 paragraphs, ~150 words",
+     ["State plainly that offline KG-RAG, including biomedical KG-RAG and KGs extracted from PubMed, already "
+      "exists; then cover fresh-knowledge benchmarks and contamination; end with how our work differs (the "
+      "evidence, not the architecture)."],
+     ["KGs extracted from the literature: SemMedDB (subject–predicate–object facts from all of PubMed, "
+      "rule-based extraction). Candidate citation; verify and add to yourbib.bib.",
+      "Graph-based RAG: Microsoft GraphRAG; HippoRAG, KG²RAG and LightRAG are already cited.",
+      "Biomedical KG-RAG: KG-RAG over the SPOKE graph (Soman et al., 2024) and MedGraphRAG (Wu et al., 2024). "
+      "Candidate citations; verify before citing.",
+      "Benchmarks for knowledge that changes over time or appears after a model's cutoff (candidates to check "
       "and add to yourbib.bib: RealTime QA, FreshQA).",
       "Retrieval benchmarks can be answered from the model's memory (contamination): our bench_v3 is answered "
       "93.8% closed-book; our benchmark avoids this by construction.",
-      "LightRAG also adds documents without a rebuild; ours keeps facts keyed to UMLS concepts, stores the "
-      "supporting papers per fact, and an incremental update gives exactly the same KG as a full rebuild."], []),
+      "Incremental updates are not new (LightRAG); ours differ in detail (UMLS keys, per-paper provenance, "
+      "updates equal to a full rebuild) but do not claim novelty.",
+      "How we differ: a controlled test of when KG population helps (post-cutoff questions, a fused no-KG "
+      "baseline, seed vs updated KG, paired tests) and a direct comparison with query-time population."],
+     [("All candidate citations are from memory", ["SemMedDB, GraphRAG, KG-RAG/SPOKE, MedGraphRAG, RealTime QA "
+                                                   "and FreshQA are not in yourbib.bib yet; check each paper "
+                                                   "exists and says what is claimed before citing."])]),
     (4, "2 Related work › Relation to Prior Work", "Contribution on KG population", "1 list item, 2–3 sentences",
      ["Add a second numbered item in the same style as “Ontology-grounded Facts” (bold title, then sentences)."],
-     ["Suggested title: “Incremental KG Population from New Literature”.",
-      "Content: the KG is updated offline from newly published papers, extracting only papers not yet in it; "
-      "this keeps it current at about $0.44 per 1,000 papers. Query-driven population, the proposal's main idea, "
-      "was tested as the alternative and lowered accuracy."],
+     ["Suggested title: “Evidence on When KG Population Helps”.",
+      "Content: previous systems build KGs offline; we test when keeping a KG current actually helps. On "
+      "questions published after the model's cutoff, a KG kept current from new papers beats a strong no-KG "
+      "baseline, while populating the KG from each query's retrieved papers (the proposal's original idea) "
+      "lowers accuracy. Do not claim that earlier work never tested this unless the related-work search "
+      "(TODO 3) confirms it.",
+      "Do not claim incremental KG updates as novel (LightRAG already does this)."],
      [("Proposal text left out here", ["Item 1, “Incremental, Query-driven KG Population … Our main experiment is "
                                        "to see whether this approach results in comparable quality … while saving "
                                        "on overall compute costs.”"])]),
@@ -267,9 +293,14 @@ TODOS = [
     (23, "7 Analysis and Discussion", "Why it works, why learning hurts, failure cases", "3 paragraphs, ~250 words",
      ["Paragraph 1: why query-time learning hurts. Paragraph 2: why the offline KG helps, and why the seed KG "
       "alone does not. Paragraph 3: 3 fixed and 3 broken examples from the primary comparison."],
-     ["Query-time learning: facts from a single paper, often low-confidence, crowd PrimeKG facts out of the "
-      "context, and extraction errors are stated as facts (example from the pre-cutoff runs: “leflunomide treats "
-      "Felty syndrome”).",
+     ["Query-time learning is circular: it only reads papers search already retrieved. Over the run it read "
+      "541 papers but only 39 of the 101 papers holding the questions' new findings (offline build: 92), and "
+      "those 39 were already in the answer model's context.",
+      "It learns after answering, so facts help only later questions, which ask about unrelated pairs; only 52 "
+      "of 1,748 learned facts (3%) reached 2 papers and became trusted, so the rest rank behind PrimeKG facts.",
+      "Why it scores below plain search (less certain): learned facts change paths and ranking (recall@10 "
+      "0.267 → 0.262) and single-paper extractions enter the context as facts (pre-cutoff example: "
+      "“leflunomide treats Felty syndrome”). The drop vs the seed KG is not significant (−5.3, p = 0.12).",
       "Offline KG: supplies the missing bridge. Search on the question cannot reach the hop-2 paper; the KG path "
       "leads to it (all-hops recall@10 0.040 → 0.099). The seed KG alone (49.2%) is below BM25 + dense (52.1%): "
       "graph structure without the new facts adds nothing.",
@@ -290,9 +321,11 @@ TODOS = [
     (25, "9 Conclusion", "Conclusion and future work", "~80 words",
      ["One sentence of the finding, one of the recommendation, one or two of future work."],
      ["Finding: an offline KG updated from new papers beats RAG without a KG on post-cutoff questions; learning "
-      "during queries hurts.",
+      "during queries hurts because it only reads what search already found; standard benchmarks cannot show "
+      "either effect.",
       "Recommendation: keep the KG current offline; incremental updates make this cheap.",
-      "Future work: contraindication questions, larger benchmarks, other model families, better promotion rules."],
+      "Future work: query-time learning that searches again on the learned bridge entity, clustered question "
+      "streams, contraindication questions, larger benchmarks, other model families."],
      []),
     (26, "Appendix A", "Table 4 caption", "1 sentence", ["Replace the red caption."], [],
      [("Suggested caption", ["Ablations on the pre-cutoff benchmark (80 questions, 1 run); query-time learning "

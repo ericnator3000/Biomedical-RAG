@@ -5,12 +5,19 @@ adds a UMLS-keyed knowledge graph (KG) to plain search, and a test of two ways t
 
 ## Contribution
 
+Building a KG from the literature offline and using it for RAG is not new (e.g. SemMedDB, GraphRAG,
+biomedical KG-RAG systems; LightRAG already updates incrementally). Our contribution is **evidence about when KG
+population helps**, from a controlled experiment:
+
 1. **An offline-updated KG beats the best RAG without a KG on new research.** On two-hop questions whose second
    fact was published after the model's training cutoff, accuracy rises from 52.1% to 64.7%
-   (+12.5 points, 95% CI [+3.6, +21.8], p = 0.014, 3 repeats).
-2. **Learning from each query hurts.** Growing the KG from the papers each question retrieves (the proposal's main
-   idea) lowers accuracy by 8.3 points (p = 0.007).
-3. **A benchmark that retrieval can actually move.** On questions built from existing literature the model alone
+   (+12.5 points, 95% CI [+3.6, +21.8], p = 0.014, 3 repeats). The baseline is BM25 + dense search fused into the
+   same pipeline. The new facts carry the gain (+15.5 points over the seed KG, p = 0.008); graph structure alone adds
+   nothing.
+2. **Learning from each query hurts.** Growing the KG from the papers each question retrieves (one of the proposal's main
+   ideas) lowers accuracy by 8.3 points (p = 0.007). It is circular: it only reads papers search already found
+   (39 of the 101 papers holding the new findings, vs 92 for the offline build).
+3. **A benchmark that retrieval can actually move.** On questions built from existing literature the base model alone (GPT-6 Luna)
    scores 94%; on our 101 post-cutoff questions it scores 32%.
 4. **Cheap to keep current.** The offline KG costs the same per question as RAG without a KG; the one-time build is
    $24.70 for 56k papers, and incremental updates cost about $0.44 per 1,000 new papers.
@@ -19,8 +26,8 @@ adds a UMLS-keyed knowledge graph (KG) to plain search, and a test of two ways t
 
 ```
 question ─► link entities (scispaCy + SapBERT → UMLS) ─► 2-hop KG paths ─► PPR expansion ┐
-                                                                                        ├─ RRF ─► 30 KG facts + 10 abstracts ─► answer (GPT-6 Luna)
-                                         BM25 + MedCPT dense search on the question ────┘                                        │
+                                                                                         ├─ RRF ─► 30 KG facts + 10 abstracts ─► answer (GPT-6 Luna)
+                                          BM25 + MedCPT dense search on the question ────┘                                      │
 new PubMed papers ─► LLM triple extraction ─► UMLS linking ─► KG (offline, incremental)              verifier labels claims ◄───┘
 ```
 
@@ -66,8 +73,10 @@ new PubMed papers ─► LLM triple extraction ─► UMLS linking ─► KG (of
 - **GPT-6.1 Terra answering** (single run): same direction, +9.9 points over BM25 + dense (p = 0.087, not
   significant).
 - **Verifier**: 6.5% of claims unsupported with the offline KG vs 16–18% for the other KG setups.
-- **Why learning hurts**: single-paper facts crowd PrimeKG facts out of the context and extraction errors are
-  presented as facts. **Why the offline KG helps**: the KG path leads to the new paper that search on the question
+- **Why learning hurts**: it only reads papers search already retrieved, so it rarely sees the paper with the new
+  finding (39 of 101) and, when it does, that paper is already in the context. It learns after answering, and only
+  3% of learned facts (52 of 1,748) reach 2 papers and become trusted. Learned facts also shift retrieval slightly
+  and can put extraction errors into the context. **Why the offline KG helps**: the KG path leads to the new paper that search on the question
   cannot reach (all-hops recall 0.040 → 0.099).
 
 **Limitations**: 101 questions, one domain, one model family, an LLM judge; no contraindication questions; some

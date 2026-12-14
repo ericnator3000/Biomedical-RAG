@@ -74,17 +74,17 @@ Since information in RAG systems exists mostly as unstructured text, ongoing res
 
 Albeit these studies substantiate the benefits of knowledge graphs and entity linking within RAGs, our aim is to investigate how these approaches collaborate within repeated user interactions in the biomedical space. We will explore whether continuous expansion of knowledge graphs using entity linking is able to improve the accuracy of multi-hop question answering over time.
 
-\todo{3}{1}{temporal / fresh-knowledge QA benchmarks; contamination of retrieval benchmarks by parametric knowledge; how our offline incremental KG relates to LightRAG}
+\todo{3}{1}{prior KG-RAG, including biomedical KG-RAG and KGs extracted from PubMed; fresh-knowledge QA; contamination; how our work differs (the evidence, not the architecture)}
 
 \paragraph{Relation to Prior Work.}
 \begin{enumerate}
     \item \textbf{Ontology-grounded Facts:} Previous systems use free-text strings for nodes in their KGs, while we use standard UMLS identifier strings so that our relations and KG can be compatible with existing biomedical resources.
 \end{enumerate}
-\todo{4}{2}{contribution on KG population}
+\todo{4}{2}{contribution: evidence on when KG population helps}
 % - Proposal item 1 ("Incremental, Query-driven KG Population ... Our main experiment is to see whether this approach
 %   results in comparable quality ... while saving on overall compute costs") is left out: query-time population is
-%   no longer the main contribution. Replace with: offline incremental population from new papers (main system) and
-%   query-time population as the tested alternative (negative result).
+%   no longer the main contribution. Replace with evidence on when KG population helps (offline from new papers helps,
+%   query-time hurts); do not claim offline or incremental KGs as novel (see paper/Writing_Guide.pdf, TODO 3-4).
 
 \section{Methodology}
 
