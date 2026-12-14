@@ -18,10 +18,10 @@
 \renewcommand\And{\end{tabular}\hfil\hspace{2em}\linebreak[0]\hfil\begin{tabular}[t]{c}\bf}
 \makeatother
 
-% All prose below is copied verbatim from the proposal (typos fixed). Red [TODO: ...] marks are notes for text the authors
+% All prose below is copied verbatim from the proposal (typos fixed). Red [TODO n: ...] marks are notes for text the authors
 % still have to write; the % comments under each one list the facts and numbers to use. Every number in the
 % tables and figures comes from the repo (paper/make_figures.py, results/, runs/).
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\todo}[2]{\textcolor{red}{[TODO #1: #2]}}  % numbers match paper/Writing_Guide.pdf
 
 \title{Self-Evolving Knowledge Graphs for Biomedical Retrieval-Augmented Generation}
 
@@ -40,7 +40,7 @@
 \maketitle
 
 \begin{abstract}
-\todo{abstract, about 150 words}
+\todo{1}{abstract, about 150 words}
 % Problem: multi-hop biomedical QA about findings published after the LLM's training cutoff.
 % System: RAG with a UMLS-keyed KG seeded from PrimeKG; query-time learning vs offline incremental population.
 % Benchmark: 101 post-cutoff two-hop questions (the model alone scores 94% on pre-cutoff questions, 32% here).
@@ -56,9 +56,9 @@ Also, data freshness is an issue. LLMs may have been trained using outdated data
 
 To address this, we want to introduce a knowledge graph (KG) that represents concepts as entities and relations as edges, with the goal to preserve paths that connect evidence between documents. We want to use an initial biomedical graph that will guide expansion and retrieval by exposing neighboring concepts and intermediate entities \cite{zhu-etal-2025-knowledge}.
 
-The goal is to improve navigation of knowledge that is distributed across biomedical papers and perform a cost-benefit analysis of query-driven graph construction and extraction cost versus without our system. A secondary goal is to see if graph and passage evidence and identify unsupported relations in generated answers.
+The goal is to improve navigation of knowledge that is distributed across biomedical papers and perform a cost-benefit analysis of query-driven graph construction and extraction cost versus without our system. A secondary goal is to see if graph and passage evidence can be used to verify generated answers and identify unsupported relations in generated answers.
 
-\todo{framing: proposal hypothesis vs.\ what we found; why a post-cutoff benchmark; contributions list}
+\todo{2}{framing: proposal hypothesis vs.\ what we found; why a post-cutoff benchmark; contributions list}
 % - Proposal hypothesis: growing the KG from each user query matches an offline KG at lower cost. It did not hold.
 % - Pre-cutoff questions are answered from memory (closed book 93.8% on bench_v3), so retrieval cannot show a gain.
 % - Contributions: (1) KG-RAG with UMLS linking and trusted/learned layers; (2) bench_recent, 101 questions whose
@@ -74,13 +74,13 @@ Since information in RAG systems exists mostly as unstructured text, ongoing res
 
 Albeit these studies substantiate the benefits of knowledge graphs and entity linking within RAGs, our aim is to investigate how these approaches collaborate within repeated user interactions in the biomedical space. We will explore whether continuous expansion of knowledge graphs using entity linking is able to improve the accuracy of multi-hop question answering over time.
 
-\todo{temporal / fresh-knowledge QA benchmarks; contamination of retrieval benchmarks by parametric knowledge; how our offline incremental KG relates to LightRAG}
+\todo{3}{temporal / fresh-knowledge QA benchmarks; contamination of retrieval benchmarks by parametric knowledge; how our offline incremental KG relates to LightRAG}
 
 \paragraph{Relation to Prior Work.}
 \begin{enumerate}
     \item \textbf{Ontology-grounded Facts:} Previous systems use free-text strings for nodes in their KGs, while we use standard UMLS identifier strings so that our relations and KG can be compatible with existing biomedical resources.
 \end{enumerate}
-\todo{contribution on KG population}
+\todo{4}{contribution on KG population}
 % - Proposal item 1 ("Incremental, Query-driven KG Population ... Our main experiment is to see whether this approach
 %   results in comparable quality ... while saving on overall compute costs") is left out: query-time population is
 %   no longer the main contribution. Replace with: offline incremental population from new papers (main system) and
@@ -91,18 +91,18 @@ Albeit these studies substantiate the benefits of knowledge graphs and entity li
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig_architecture.pdf}
-  \caption{\protect\todo{caption. Suggested: System overview: the forward path per question (entity linking, 2-hop KG paths, PPR expansion fused with BM25/MedCPT search, context, answer); the KG populated offline from new papers (incremental) or at query time from the retrieved abstracts (dashed); the verifier labels the answer's claims.}}
+  \caption{\protect\todo{5}{caption. Suggested: System overview: the forward path per question (entity linking, 2-hop KG paths, PPR expansion fused with BM25/MedCPT search, context, answer); the KG populated offline from new papers (incremental) or at query time from the retrieved abstracts (dashed); the verifier labels the answer's claims.}}
   \label{fig:architecture}
 \end{figure*}
 
 \subsection{Architecture Overview}
-\todo{architecture overview, referring to Figure~\ref{fig:architecture}}
+\todo{6}{architecture overview, referring to Figure~\ref{fig:architecture}}
 % - Proposal sentences left out: "We will build a RAG system ... using a self-populating KG. For each of the user's
 %   queries, the system will process it along a forward path and a reverse path." In the final system the reverse
 %   path runs offline over new papers (main system) or per query (query-time learning).
 
 \paragraph{KG and Corpus.} The KG is stored as an edge list of triplets that link two entities (nodes) through a relationship.
-\todo{seed KG and corpus}
+\todo{7}{seed KG and corpus}
 % - Seed: PrimeKG mapped to UMLS identifiers, 4,032,162 triples; 30 relation types.
 % - Corpus: 271,891 PubMed abstracts and PMC passages + 56,348 abstracts that entered PubMed after the cutoff
 %   (proposal said 100-150k). Each triple points to the abstracts that support it.
@@ -115,14 +115,14 @@ Albeit these studies substantiate the benefits of knowledge graphs and entity li
     \item Scoring each PubMed page/abstract that is found on the graph paths by how similar their embedding is to the embedding of the user's raw query, and then ranking the search results using Personalized PageRank.
 \end{itemize}
 
-\todo{evidence-first path ranking; fusion with plain search; context}
+\todo{8}{evidence-first path ranking; fusion with plain search; context}
 % - Paths backed by trusted, document-supported facts are ranked first (at most 200 paths).
 % - The strategy's ranking is RRF-fused with BM25 + MedCPT dense search on the raw question (always on; the matching
 %   no-KG baseline is "BM25 + dense").
 % - Context: up to 30 KG fact lines, then the top 10 abstracts (3,000 tokens).
 
 \paragraph{Reverse Path.} The reverse path writes new facts into the KG. If the forward path retrieved new passages instead of using the cached KG results, then the system uses an LLM to extract relation triplets from these passages.
-\todo{layers, promotion rule, offline incremental population}
+\todo{9}{layers, promotion rule, offline incremental population}
 % - Extracted triples enter the learned layer; promoted to trusted when stated by >= 2 distinct articles (no
 %   confidence threshold, unlike the proposal). The two layers limit error propagation from one wrong abstract or a
 %   hallucinated extraction.
@@ -145,7 +145,7 @@ In order to extract medical terms and map them to their relating IDs, we plan to
 
 For the graph itself, we plan to use NetworkX (Python graph library), specifically its pagerank function for our Personalized PageRank. We will evaluate the retrieval with a tool called ranx (Python library for Ranking Evaluation) for Recall@k and nDCG.
 
-\todo{data source, search, models}
+\todo{10}{data source, search, models}
 % - PubMed abstracts fetched through NCBI E-utilities (proposal sentence with the local-copy alternative left out).
 % - Search: BM25S + MedCPT query and article encoders (the proposal's "three encoder models" sentence is left out;
 %   the cross-encoder was not used).
@@ -155,7 +155,7 @@ For the graph itself, we plan to use NetworkX (Python graph library), specifical
 \section{Benchmarks}
 \label{sec:benchmark}
 
-\todo{pre-cutoff benchmark and why it fails; construction of the post-cutoff benchmark}
+\todo{11}{pre-cutoff benchmark and why it fails; construction of the post-cutoff benchmark}
 % - bench_v3: 80 two-hop questions from PrimeKG paths; question building kept only questions whose documents
 %   plain search could find, and the model alone scores 93.8% (Figure 2, top), so every setup is at the ceiling.
 % - bench_recent: hop 1 is a PrimeKG fact with a supporting document; hop 2 is a finding from a paper that entered
@@ -179,7 +179,7 @@ Questions passing the fact check & 101 \\
 \quad drug $\rightarrow$ contraindication & 0 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{caption. Suggested: Construction of the post-cutoff benchmark. Example question: ``Which drug used to treat lung cancer has been associated with central diabetes insipidus?'' (nivolumab; hop-2 paper entered PubMed 2026-12-05).}}
+\caption{\protect\todo{12}{caption. Suggested: Construction of the post-cutoff benchmark. Example question: ``Which drug used to treat lung cancer has been associated with central diabetes insipidus?'' (nivolumab; hop-2 paper entered PubMed 2026-12-05).}}
 \label{tab:benchmark}
 \end{table}
 
@@ -194,7 +194,7 @@ We propose the simplest possible experiment to act as a baseline for each key co
     \item \textbf{Naive Forward Path:} We simply append all one-hop results to the user's query to test if the proposed more advanced graph expansion methods in the forward path help at all.
 \end{itemize}
 
-\todo{additional baselines and KG setups; repeats; second answer model; statistics}
+\todo{13}{additional baselines and KG setups; repeats; second answer model; statistics}
 % - Added baseline: BM25 + dense (MedCPT) fused with RRF, no KG -- the same search fused into every KG run; this is
 %   the primary comparison, fixed before the runs.
 % - Added baseline: seed KG only (never populated), isolating new facts from graph structure.
@@ -226,30 +226,30 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 \textbf{Offline-updated KG} & \textbf{64.7} (63.4 / 63.4 / 67.3) & \textbf{67.3} & \textbf{0.322} & \textbf{0.099} & 4.8 & 0.00054 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{caption. Suggested: Results on the post-cutoff benchmark (101 questions); Terra is a single run; seconds per question are approximate ($\pm$1\,s, sequential runs); cost excludes claim verification; the offline KG adds a one-time build of \$24.70.}}
+\caption{\protect\todo{14}{caption. Suggested: Results on the post-cutoff benchmark (101 questions); Terra is a single run; seconds per question are approximate ($\pm$1\,s, sequential runs); cost excludes claim verification; the offline KG adds a one-time build of \$24.70.}}
 \label{tab:main}
 \end{table*}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_accuracy.pdf}
-  \caption{\protect\todo{caption. Suggested: Answer accuracy before and after the training cutoff: on pre-cutoff questions every setup is at the ceiling; on post-cutoff questions only the offline-updated KG clearly beats retrieval without a KG.}}
+  \caption{\protect\todo{15}{caption. Suggested: Answer accuracy before and after the training cutoff: on pre-cutoff questions every setup is at the ceiling; on post-cutoff questions only the offline-updated KG clearly beats retrieval without a KG.}}
   \label{fig:accuracy}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_paired.pdf}
-  \caption{\protect\todo{caption. Suggested: Paired accuracy differences on the post-cutoff benchmark with 95\% bootstrap CIs; primary comparison BM25 + dense $\rightarrow$ offline KG, +12.5 points, sign test $p = 0.014$.}}
+  \caption{\protect\todo{16}{caption. Suggested: Paired accuracy differences on the post-cutoff benchmark with 95\% bootstrap CIs; primary comparison BM25 + dense $\rightarrow$ offline KG, +12.5 points, sign test $p = 0.014$.}}
   \label{fig:paired}
 \end{figure}
 
-\paragraph{Pre-cutoff benchmark.} \todo{Figure~\ref{fig:accuracy} top; Appendix Table~\ref{tab:v3}}
+\paragraph{Pre-cutoff benchmark.} \todo{17}{pre-cutoff results (Figure~\ref{fig:accuracy} top, Appendix Table~\ref{tab:v3})}
 % - All setups 92-98%; BM25+dense -> KG 74 -> 78 correct, p = 0.125 (inconclusive).
 % - Held-out KG: learning off 68/80 vs on 63/80, p = 0.30; ranking/labeling variants do not rescue it.
 % - Expansion strategies (no fusion): naive 96.3, append 88.7, RRF 96.3, PPR 97.5 -- all at the ceiling.
 
-\paragraph{Post-cutoff benchmark.} \todo{Table~\ref{tab:main}, Figures~\ref{fig:accuracy} and \ref{fig:paired}}
+\paragraph{Post-cutoff benchmark.} \todo{18}{post-cutoff results (Table~\ref{tab:main}, Figures~\ref{fig:accuracy} and \ref{fig:paired})}
 % - Offline KG vs BM25+dense: +12.5 pts [+3.6, +21.8], 24 vs 9 questions, p = 0.014 (single run: 52 -> 64, p = 0.029).
 % - Offline KG vs seed KG: +15.5 pts, p = 0.008 -> the gain comes from the new facts, not graph structure.
 % - Query-time learning vs BM25+dense: -8.3 pts, p = 0.007; second pass -8.3, p = 0.041; vs seed KG -5.3, p = 0.12.
@@ -257,7 +257,7 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 % - All-hops recall@10: 0.099 (offline KG) vs 0.040 (BM25+dense).
 % - Terra: same direction; offline KG vs BM25+dense +9.9 pts, p = 0.087 (single run, n.s.); vs seed KG p = 0.002.
 
-\paragraph{Cost.} \todo{Table~\ref{tab:main} and Figure~\ref{fig:cost}}
+\paragraph{Cost.} \todo{19}{speed and cost (Table~\ref{tab:main}, Figure~\ref{fig:cost})}
 % - Per question the offline KG matches BM25+dense in latency (4.8 vs 5.0 s) and cost ($0.00054 vs $0.00057):
 %   graph search adds ~0.5 s, but answers are shorter (336 vs 552 output tokens).
 % - Query-time learning: ~21 s and $0.0044 per question (about 10 extraction calls each).
@@ -267,11 +267,11 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_cost.pdf}
-  \caption{\protect\todo{caption. Suggested: Cumulative LLM cost including the one-time offline KG build; per-question cost excludes claim verification.}}
+  \caption{\protect\todo{20}{caption. Suggested: Cumulative LLM cost including the one-time offline KG build; per-question cost excludes claim verification.}}
   \label{fig:cost}
 \end{figure}
 
-\paragraph{Verifier.} \todo{Table~\ref{tab:verifier}}
+\paragraph{Verifier.} \todo{21}{verifier results (Table~\ref{tab:verifier})}
 % - Unsupported claims: 6.5% with the offline KG vs 16.0% (seed KG) and 18.2% (query-time learning).
 
 \begin{table}[t]
@@ -287,13 +287,13 @@ Query-time learning & 147 & 28 & 39 (18.2) & 214 \\
 Offline KG & 188 & 15 & 14 (6.5) & 217 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{caption. Suggested: Verifier labels for the claims in the answers (repeat 1, 101 questions).}}
+\caption{\protect\todo{22}{caption. Suggested: Verifier labels for the claims in the answers (repeat 1, 101 questions).}}
 \label{tab:verifier}
 \end{table}
 
 \section{Analysis and Discussion}
 
-\todo{why query-time learning hurts; why the offline KG helps; failure cases}
+\todo{23}{why query-time learning hurts; why the offline KG helps; failure cases}
 % - Query-time learning: single-paper, low-confidence facts crowd PrimeKG facts out of the context, and extraction
 %   errors are presented as facts (e.g. "leflunomide treats Felty syndrome").
 % - Offline KG: supplies the bridge. Search on the question cannot reach the hop-2 paper; the KG path leads to it
@@ -303,14 +303,14 @@ Offline KG & 188 & 15 & 14 (6.5) & 217 \\
 
 \section{Limitations}
 
-\todo{limitations}
+\todo{24}{limitations}
 % - 101 questions, one domain, one LLM family, LLM judge; no contraindication questions (too rare in abstracts).
 % - 32% closed-book accuracy: some post-cutoff findings can be guessed.
 % - Not run: random population, trusted-layer-only, naive verifiers. Timings approximate.
 
 \section{Conclusion}
 
-\todo{conclusion and future work}
+\todo{25}{conclusion and future work}
 
 \bibliographystyle{apalike}
 \footnotesize
@@ -343,11 +343,11 @@ Setup (bench\_v3, 80 questions, 1 run) & Accuracy (\%) \\
 \quad \quad second pass & 77.5 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{caption. Suggested: Ablations on the pre-cutoff benchmark; query-time learning never beats no learning.}}
+\caption{\protect\todo{26}{caption. Suggested: Ablations on the pre-cutoff benchmark; query-time learning never beats no learning.}}
 \label{tab:v3}
 \end{table}
 
-\todo{optional: configuration table, prompts, more benchmark examples}
+\todo{27}{optional: configuration table, prompts, more benchmark examples}
 % Proposal "Schedule" section left out.
 
 \end{document}
