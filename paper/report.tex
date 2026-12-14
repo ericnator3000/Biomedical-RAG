@@ -18,7 +18,7 @@
 \renewcommand\And{\end{tabular}\hfil\hspace{2em}\linebreak[0]\hfil\begin{tabular}[t]{c}\bf}
 \makeatother
 
-% All prose below is copied verbatim from the proposal. Red [TODO: ...] marks are notes for text the authors
+% All prose below is copied verbatim from the proposal (typos fixed). Red [TODO: ...] marks are notes for text the authors
 % still have to write; the % comments under each one list the facts and numbers to use. Every number in the
 % tables and figures comes from the repo (paper/make_figures.py, results/, runs/).
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
@@ -50,9 +50,9 @@
 
 \section{Introduction}
 
-In the present, we see more LLM usage to answer biomedical questions \cite{xiong2024medicine}. However, a complex question like "Which complication of disease X is treated by drug Y?" That may require more that one direct document retrieval may face some issues with performance and accuracy \cite{tang2024multihoprag}.
+In the present, we see more LLM usage to answer biomedical questions \cite{xiong2024medicine}. However, a complex question like ``Which complication of disease X is treated by drug Y?'' That may require more than one direct document retrieval may face some issues with performance and accuracy \cite{tang2024multihoprag}.
 
-Also, data freshness is an issue. LLMs may have been trained using outdated data and will not provide up to date facts \cite{chen-etal-2024-llm}. In the past, this has been addresss with retrieval-augmented generation where the LLM can retrieve relevant passages from an external document corpus for contextual use \cite{ARSLAN20243781}.
+Also, data freshness is an issue. LLMs may have been trained using outdated data and will not provide up to date facts \cite{chen-etal-2024-llm}. In the past, this has been addressed with retrieval-augmented generation where the LLM can retrieve relevant passages from an external document corpus for contextual use \cite{ARSLAN20243781}.
 
 To address this, we want to introduce a knowledge graph (KG) that represents concepts as entities and relations as edges, with the goal to preserve paths that connect evidence between documents. We want to use an initial biomedical graph that will guide expansion and retrieval by exposing neighboring concepts and intermediate entities \cite{zhu-etal-2025-knowledge}.
 
@@ -91,10 +91,7 @@ Albeit these studies substantiate the benefits of knowledge graphs and entity li
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig_architecture.pdf}
-  \caption{\todo{caption}}
-  % System overview. Forward path per question (linking, 2-hop KG paths, PPR + BM25/MedCPT fusion, context, answer);
-  % KG populated offline from new papers (incremental) or at query time from retrieved abstracts (dashed);
-  % verifier labels the answer's claims.
+  \caption{\protect\todo{caption. Suggested: System overview: the forward path per question (entity linking, 2-hop KG paths, PPR expansion fused with BM25/MedCPT search, context, answer); the KG populated offline from new papers (incremental) or at query time from the retrieved abstracts (dashed); the verifier labels the answer's claims.}}
   \label{fig:architecture}
 \end{figure*}
 
@@ -115,7 +112,7 @@ Albeit these studies substantiate the benefits of knowledge graphs and entity li
 \begin{itemize}
     \item Appending all keywords and relationships found in the KG to the end of the raw query.
     \item Starting a separate retrieval for each possible graph path originating from the concepts in the user's query to produce separate lists of results, and then merging those lists into a single ranked list using Reciprocal Rank Fusion.
-    \item Scoring each PubMED page/abstract that is found on the graph paths by how similar their embedding is to the embedding of the user's raw query, and then ranking the search results using Personalized PageRank.
+    \item Scoring each PubMed page/abstract that is found on the graph paths by how similar their embedding is to the embedding of the user's raw query, and then ranking the search results using Personalized PageRank.
 \end{itemize}
 
 \todo{evidence-first path ranking; fusion with plain search; context}
@@ -142,11 +139,11 @@ Albeit these studies substantiate the benefits of knowledge graphs and entity li
 \subsection{Tools}
 Most of our system is built from existing tools and libraries.
 
-We use PrimeKG  as the starting map by downloading it from the Harvard Dataverse. And we use UMLS (Unified Medical Language System) for the dictionary that gives each concept an ID. We plan to map PrimeKG's entities to those IDs.
+We use PrimeKG as the starting map by downloading it from the Harvard Dataverse. And we use UMLS (Unified Medical Language System) for the dictionary that gives each concept an ID. We plan to map PrimeKG's entities to those IDs.
 
-In order to extract medical terms and map them to their relating IDs, we plan to use scispaCY (to detect the terms) and SapBERT (to map them to their relating UMLS concepts).
+In order to extract medical terms and map them to their relating IDs, we plan to use scispaCy (to detect the terms) and SapBERT (to map them to their relating UMLS concepts).
 
-For the graph itself, we plan to use NetworkX (python graph library), specifically its pagerank function for our Personalized PageRank. We will evaluate the retrieval with a tool called ranx (python bibrary for Ranking Evaluation) for Recall@k and nDCG.
+For the graph itself, we plan to use NetworkX (Python graph library), specifically its pagerank function for our Personalized PageRank. We will evaluate the retrieval with a tool called ranx (Python library for Ranking Evaluation) for Recall@k and nDCG.
 
 \todo{data source, search, models}
 % - PubMed abstracts fetched through NCBI E-utilities (proposal sentence with the local-copy alternative left out).
@@ -182,9 +179,7 @@ Questions passing the fact check & 101 \\
 \quad drug $\rightarrow$ contraindication & 0 \\
 \bottomrule
 \end{tabular}
-\caption{\todo{caption}}
-% Construction of the post-cutoff benchmark. Example question: "Which drug used to treat lung cancer has been
-% associated with central diabetes insipidus?" (nivolumab; hop-2 paper entered PubMed 2026-12-05).
+\caption{\protect\todo{caption. Suggested: Construction of the post-cutoff benchmark. Example question: ``Which drug used to treat lung cancer has been associated with central diabetes insipidus?'' (nivolumab; hop-2 paper entered PubMed 2026-12-05).}}
 \label{tab:benchmark}
 \end{table}
 
@@ -231,27 +226,21 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 \textbf{Offline-updated KG} & \textbf{64.7} (63.4 / 63.4 / 67.3) & \textbf{67.3} & \textbf{0.322} & \textbf{0.099} & 4.8 & 0.00054 \\
 \bottomrule
 \end{tabular}
-\caption{\todo{caption}}
-% Results on the post-cutoff benchmark (101 questions). Terra: single run. Seconds per question approximate
-% (+-1 s, sequential runs); cost excludes claim verification. The offline KG adds a one-time build of $24.70.
+\caption{\protect\todo{caption. Suggested: Results on the post-cutoff benchmark (101 questions); Terra is a single run; seconds per question are approximate ($\pm$1\,s, sequential runs); cost excludes claim verification; the offline KG adds a one-time build of \$24.70.}}
 \label{tab:main}
 \end{table*}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_accuracy.pdf}
-  \caption{\todo{caption}}
-  % Answer accuracy before and after the training cutoff: on pre-cutoff questions every setup is at the ceiling; on
-  % post-cutoff questions only the offline-updated KG clearly beats retrieval without a KG.
+  \caption{\protect\todo{caption. Suggested: Answer accuracy before and after the training cutoff: on pre-cutoff questions every setup is at the ceiling; on post-cutoff questions only the offline-updated KG clearly beats retrieval without a KG.}}
   \label{fig:accuracy}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_paired.pdf}
-  \caption{\todo{caption}}
-  % Paired accuracy differences on the post-cutoff benchmark with 95% bootstrap CIs. Primary comparison:
-  % BM25 + dense -> offline KG, +12.5 points, sign test p = 0.014.
+  \caption{\protect\todo{caption. Suggested: Paired accuracy differences on the post-cutoff benchmark with 95\% bootstrap CIs; primary comparison BM25 + dense $\rightarrow$ offline KG, +12.5 points, sign test $p = 0.014$.}}
   \label{fig:paired}
 \end{figure}
 
@@ -278,8 +267,7 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_cost.pdf}
-  \caption{\todo{caption}}
-  % Cumulative LLM cost including the one-time offline KG build; per-question cost excludes claim verification.
+  \caption{\protect\todo{caption. Suggested: Cumulative LLM cost including the one-time offline KG build; per-question cost excludes claim verification.}}
   \label{fig:cost}
 \end{figure}
 
@@ -299,8 +287,7 @@ Query-time learning & 147 & 28 & 39 (18.2) & 214 \\
 Offline KG & 188 & 15 & 14 (6.5) & 217 \\
 \bottomrule
 \end{tabular}
-\caption{\todo{caption}}
-% Verifier labels for the claims in the answers (repeat 1, 101 questions).
+\caption{\protect\todo{caption. Suggested: Verifier labels for the claims in the answers (repeat 1, 101 questions).}}
 \label{tab:verifier}
 \end{table}
 
@@ -356,8 +343,7 @@ Setup (bench\_v3, 80 questions, 1 run) & Accuracy (\%) \\
 \quad \quad second pass & 77.5 \\
 \bottomrule
 \end{tabular}
-\caption{\todo{caption}}
-% Ablations on the pre-cutoff benchmark (runs/caveats). Query-time learning never beats no learning.
+\caption{\protect\todo{caption. Suggested: Ablations on the pre-cutoff benchmark; query-time learning never beats no learning.}}
 \label{tab:v3}
 \end{table}
 
