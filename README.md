@@ -3,6 +3,9 @@
 A RAG system over PubMed/PMC that starts from a trusted PrimeKG seed graph and learns new triples from the
 documents it retrieves while answering a stream of multi-hop questions.
 
+**Start here:** [docs/OVERVIEW.md](docs/OVERVIEW.md) is a 5-minute summary of what we built, the results and the
+contribution.
+
 | package | what |
 | --- | --- |
 | `biorag/data` | corpus, BM25 + MedCPT retrieval, PrimeKG seed KG, test fixture, full-KG build, figures |
