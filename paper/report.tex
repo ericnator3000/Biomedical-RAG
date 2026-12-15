@@ -3,6 +3,7 @@
 \usepackage{times}
 \usepackage{latexsym}
 \usepackage{graphicx}
+\usepackage[normalem]{ulem}
 \usepackage{amsmath}
 \usepackage{url}
 \usepackage{booktabs}
@@ -18,9 +19,11 @@
 \renewcommand\And{\end{tabular}\hfil\hspace{2em}\linebreak[0]\hfil\begin{tabular}[t]{c}\bf}
 \makeatother
 
-% All prose below is copied verbatim from the proposal (typos fixed). Red [TODO n, Person k: ...] marks are notes for text the authors
-% still have to write; the % comments under each one list the facts and numbers to use. Every number in the
-% tables and figures comes from the repo (paper/make_figures.py, results/, runs/).
+% Sections follow the course's required final-report template. All prose below is copied verbatim from the previous
+% draft (proposal text plus the parts the authors have already written). Red [TODO n, Person k: ...] marks are notes
+% for text the authors still have to write; the % comments under each one list the facts and numbers to use, and
+% paper/Writing_Guide.pdf has a full entry for every TODO. Every number in the tables and figures comes from the repo
+% (paper/make_figures.py, paper/annotation/, results/, runs/).
 \newcommand{\todo}[3]{\textcolor{red}{[TODO #1, Person #2: #3]}}  % numbers match paper/Writing_Guide.pdf
 
 \title{Self-Evolving Knowledge Graphs for Biomedical Retrieval-Augmented Generation}
@@ -36,19 +39,17 @@
   Samik Wangneo \\
   {\tt swangneo@umd.edu}}
 
+\date{}
+
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\todo{1}{2}{abstract, about 150 words}
-% Problem: multi-hop biomedical QA about findings published after the LLM's training cutoff.
-% System: RAG with a UMLS-keyed KG seeded from PrimeKG; query-time learning vs offline incremental population.
-% Benchmark: 101 post-cutoff two-hop questions (the model alone scores 94% on pre-cutoff questions, 32% here).
-% Result: offline-updated KG 64.7% vs 52.1% for BM25+dense without a KG (+12.5 pts, p = 0.014, 3 repeats);
-%         query-time learning hurts (-8.3 pts, p = 0.007); same per-question cost and latency as no-KG RAG.
+We investigate various methodologies for multi-hop biomedical question-answering (QA) tasks that aim to improve performance on findings published after the LLM's training cutoff date. We implement a retrieval-augmented generation (RAG) system with a UMLS-keyed knowledge graph (KG) seeded from the existing PrimeKG, and analyze the performance gains from query-time learning versus offline incremental KG population. We also contribute a custom benchmark for this specific task: 101 post-cutoff (information published after May 18, 2026) two-hop questions, which is needed because the base LLM (GPT-6 Luna) alone scores 94\% on pre-cutoff questions (but only 32\% on our benchmark). Our optimized implementation of the offline-updated KG yields 64.7\% accuracy on our custom benchmark, a statistically significant improvement compared to 52.1\% for the best non-KG RAG (BM25 + dense search). Interestingly, we also find that query-time learning (updating the KG during/after each user query) actually hurts performance: although it carries the same per-question cost and latency as the best no-KG RAG, its performance is significantly worse (43.8\% on our benchmark).
 \end{abstract}
 
-\section{Introduction}
+% =====================================================================================================================
+\section{Problem statement}
 
 In the present, we see more LLM usage to answer biomedical questions \cite{xiong2024medicine}. However, a complex question like ``Which complication of disease X is treated by drug Y?'' That may require more than one direct document retrieval may face some issues with performance and accuracy \cite{tang2024multihoprag}.
 
@@ -56,16 +57,33 @@ Also, data freshness is an issue. LLMs may have been trained using outdated data
 
 To address this, we want to introduce a knowledge graph (KG) that represents concepts as entities and relations as edges, with the goal to preserve paths that connect evidence between documents. We want to use an initial biomedical graph that will guide expansion and retrieval by exposing neighboring concepts and intermediate entities \cite{zhu-etal-2025-knowledge}.
 
-The goal is to improve navigation of knowledge that is distributed across biomedical papers and perform a cost-benefit analysis of query-driven graph construction and extraction cost versus without our system. A secondary goal is to see if graph and passage evidence can be used to verify generated answers and identify unsupported relations in generated answers.
+Our goal is to improve navigation of knowledge that is distributed across biomedical papers by consolidating the scattered knowledge into a KG. We aim to do this by performing a cost-benefit analysis of query-driven graph construction and extraction cost in our system versus the baselines. A secondary goal is to see if graph and passage evidence can be used to verify generated answers and identify unsupported relations in generated answers.
 
-\todo{2}{2}{framing: proposal hypothesis vs.\ what we found; why a post-cutoff benchmark; contributions list}
-% - Proposal hypothesis: growing the KG from each user query matches an offline KG at lower cost. It did not hold.
-% - Pre-cutoff questions are answered from memory (closed book 93.8% on bench_v3), so retrieval cannot show a gain.
-% - Contributions: (1) KG-RAG with UMLS linking and trusted/learned layers; (2) bench_recent, 101 questions whose
-%   second hop was published after the cutoff (2026-05-18); (3) offline-updated KG beats the best no-KG RAG,
-%   +12.5 pts, p = 0.014; (4) negative result: query-time learning hurts; (5) cost analysis with incremental updates.
-% - Proposal paragraph left out: "We think exploring this concept is practical ..." (personal motivation).
+Our main hypothesis that growing the KG from each user query matches the performance of an offline-updated KG but carries a lower cost. This was refuted by our experimental results. Our main contributions are as follows:
+\begin{enumerate}
+    \item An optimized KG-RAG with UMLS linking and trusted/learned layers;
+    \item A 101-question benchmark (bench\_recent) where the second hop of each question depends on papers published after the knowledge cutoff of May 18, 2026;
+    \item Positive result: an offline-updated KG-RAG beats the best no-KG RAG (+12.5 points, at a p-value of 0.014);
+    \item Negative result: query-time learning hurts performance (-8.3 points, at a p-value of 0.007);
+\end{enumerate}
 
+% =====================================================================================================================
+\section{What you proposed vs.\ what you accomplished}
+
+\todo{1}{2}{list of proposed items, each struck through (done) or in italics with a one-line reason (not done or changed); at most one column}
+% Use \sout{...} for completed items and \emph{...}: <reason> for items not done or changed (template style).
+% Done:     seed KG from PrimeKG mapped to UMLS; entity linking (scispaCy + SapBERT); forward path with the three
+%           expansion strategies + naive baseline; reverse path with learned/trusted layers; LLM verifier;
+%           baselines (no retrieval, BM25); cost-benefit analysis (Table 5, Figure 5).
+% Changed:  main hypothesis (query-time population matches offline at lower cost) -- tested and refuted;
+%           promotion rule is 2+ papers, no confidence threshold; corpus 272k pre-cutoff documents + 56k new
+%           abstracts instead of 100-150k; models are GPT-6 Luna / GPT-6.1 Terra instead of Claude / Ollama;
+%           new post-cutoff benchmark because the pre-cutoff one is answered 93.8% closed-book.
+% Added:    BM25 + dense fused baseline; seed-KG-only control; offline incremental KG; paired statistics.
+% Not done: Random Graph Population and Naive Verifier baselines; trusted-layer-only ablation; the verifier does not
+%           feed back into answers; the cross-encoder was not used.
+
+% =====================================================================================================================
 \section{Related work}
 
 \newcite{ARSLAN20243781} conducted a survey on Retrieval-Augmented Generation (RAG) with Large Language Models (LLMs) and discussed the applications and developments of RAG in task and discipline specific areas. While RAG is useful for providing context in LLMs, often prompts need multiple reasoning steps to be able to capture the relationships between data, which can be challenging using traditional methods. \newcite{zhu-etal-2025-knowledge} proposed KG$^2$RAG as a solution that uses knowledge graphs and entity relationships to reorganize and retrieve documents. \newcite{Gutierrez_Shu_Gu_Yasunaga_Su_2026} proposed HippoRAG, which retrieves data using knowledge graphs and Personalized PageRank (PPR) to recover information across documents. PPR is useful in measuring importance relative to a particular starting point in graphs. Therefore, both KG$^2$RAG as well as HippoRAG demonstrate the benefits of using knowledge graphs to improve document retrieval.
@@ -74,96 +92,65 @@ Since information in RAG systems exists mostly as unstructured text, ongoing res
 
 Albeit these studies substantiate the benefits of knowledge graphs and entity linking within RAGs, our aim is to investigate how these approaches collaborate within repeated user interactions in the biomedical space. We will explore whether continuous expansion of knowledge graphs using entity linking is able to improve the accuracy of multi-hop question answering over time.
 
-\todo{3}{1}{prior KG-RAG, including biomedical KG-RAG and KGs extracted from PubMed; fresh-knowledge QA; contamination; how our work differs (the evidence, not the architecture)}
+\todo{2}{1}{prior KG-RAG, including biomedical KG-RAG and KGs extracted from PubMed; fresh-knowledge QA; contamination; how our work differs (the evidence, not the architecture); the section needs at least 10 cited papers and at most 1.5 columns}
+% Currently cited: 8 papers. Candidates to verify and add to yourbib.bib: SemMedDB, GraphRAG, KG-RAG over SPOKE,
+% MedGraphRAG, RealTime QA, FreshQA, PrimeKG, SapBERT, MedCPT, scispaCy (see the guide).
+% Template: the section must read as one story, not a list of paper descriptions.
 
 \paragraph{Relation to Prior Work.}
 \begin{enumerate}
     \item \textbf{Ontology-grounded Facts:} Previous systems use free-text strings for nodes in their KGs, while we use standard UMLS identifier strings so that our relations and KG can be compatible with existing biomedical resources.
+    \item \textbf{Analysis on When Online Versus Offline KG Population Helps:} We show through our experiments that incremental, offline KG updates help RAG performance while query-time, online KG updates actually hurt performance.
 \end{enumerate}
-\todo{4}{2}{contribution: evidence on when KG population helps}
-% - Proposal item 1 ("Incremental, Query-driven KG Population ... Our main experiment is to see whether this approach
-%   results in comparable quality ... while saving on overall compute costs") is left out: query-time population is
-%   no longer the main contribution. Replace with evidence on when KG population helps (offline from new papers helps,
-%   query-time hurts); do not claim offline or incremental KGs as novel (see paper/Writing_Guide.pdf, TODO 3-4).
 
-\section{Methodology}
+% =====================================================================================================================
+\section{Your dataset}
+\label{sec:dataset}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/fig_architecture.pdf}
-  \caption{\protect\todo{5}{2}{caption. Suggested: System overview: the forward path per question (entity linking, 2-hop KG paths, PPR expansion fused with BM25/MedCPT search, context, answer); the KG populated offline from new papers (incremental) or at query time from the retrieved abstracts (dashed); the verifier labels the answer's claims.}}
-  \label{fig:architecture}
-\end{figure*}
-
-\subsection{Architecture Overview}
-\todo{6}{2}{architecture overview, referring to Figure~\ref{fig:architecture}}
-% - Proposal sentences left out: "We will build a RAG system ... using a self-populating KG. For each of the user's
-%   queries, the system will process it along a forward path and a reverse path." In the final system the reverse
-%   path runs offline over new papers (main system) or per query (query-time learning).
+\todo{3}{4}{the task with an input/output pair (Figure~\ref{fig:examples}); what makes it hard; how the post-cutoff benchmark was built (Table~\ref{tab:benchmark}); the pre-cutoff benchmark and why it fails; the metrics}
+% - Task: input = a two-hop question naming two concepts; output = the bridging drug. Hop 1 is an old PrimeKG fact,
+%   hop 2 a finding published after the model's cutoff.
+% - Hard because: the model cannot know hop 2; search on the question rarely reaches the hop-2 paper (all-hops
+%   recall@10 0.040 for BM25 + dense); 93 distinct answers over 101 questions.
+% - bench_v3: 80 two-hop questions from PrimeKG paths; question building kept only questions whose documents plain
+%   search could find, and the model alone scores 93.8% (Figure 3, top), so every setup is at the ceiling.
+% - Metrics: answer accuracy (LLM judge, aliases accepted); recall@10; all-hops recall@10.
+% - Proposal "Data" section left out (100k abstracts, review articles; numbers no longer match).
 
 \paragraph{KG and Corpus.} The KG is stored as an edge list of triplets that link two entities (nodes) through a relationship.
-\todo{7}{1}{seed KG and corpus}
-% - Seed: PrimeKG mapped to UMLS identifiers, 4,032,162 triples; 30 relation types.
-% - Corpus: 271,891 PubMed abstracts and PMC passages + 56,348 abstracts that entered PubMed after the cutoff
-%   (proposal said 100-150k). Each triple points to the abstracts that support it.
+\todo{4}{1}{seed KG and corpus (Table~\ref{tab:data})}
+% - Seed: PrimeKG mapped to UMLS identifiers, 4,032,162 triples, 126,409 concepts, 30 relation types.
+% - Corpus: 91,364 PubMed abstracts + 180,527 passages from 9,179 PMC articles (271,891 documents), plus 56,348
+%   abstracts that entered PubMed after the cutoff (proposal said 100-150k). Each triple points to its papers.
 
-\paragraph{Forward Path.} The forward path reads facts from the KG. The system first extracts entities using a pre-existing biomedical Named Entity Recognition (NER) model like scispaCy. Then, the system embeds these entities using the pre-existing SapBERT model. The system then performs nearest-neighbor search against a database of pre-computed embedding vectors representing the Unified Medical Language System Concept Unique Identifier (UMLS CUI) for medical concepts. This way, the important concepts in the user's query can be converted into standardized UMLS concept identifiers that we can then use to key the KG. The model then uses these extracted UMLS concepts to search the graph (up to two hops) for relevant information. We will compare three ways of appending KG information to the raw user query:
-
-\begin{itemize}
-    \item Appending all keywords and relationships found in the KG to the end of the raw query.
-    \item Starting a separate retrieval for each possible graph path originating from the concepts in the user's query to produce separate lists of results, and then merging those lists into a single ranked list using Reciprocal Rank Fusion.
-    \item Scoring each PubMed page/abstract that is found on the graph paths by how similar their embedding is to the embedding of the user's raw query, and then ranking the search results using Personalized PageRank.
-\end{itemize}
-
-\todo{8}{2}{evidence-first path ranking; fusion with plain search; context}
-% - Paths backed by trusted, document-supported facts are ranked first (at most 200 paths).
-% - The strategy's ranking is RRF-fused with BM25 + MedCPT dense search on the raw question (always on; the matching
-%   no-KG baseline is "BM25 + dense").
-% - Context: up to 30 KG fact lines, then the top 10 abstracts (3,000 tokens).
-
-\paragraph{Reverse Path.} The reverse path writes new facts into the KG. If the forward path retrieved new passages instead of using the cached KG results, then the system uses an LLM to extract relation triplets from these passages.
-\todo{9}{3}{layers, promotion rule, offline incremental population}
-% - Extracted triples enter the learned layer; promoted to trusted when stated by >= 2 distinct articles (no
-%   confidence threshold, unlike the proposal). The two layers limit error propagation from one wrong abstract or a
-%   hallucinated extraction.
-% - Offline population: extract every new paper once (GPT-6 Luna, $0.00044/paper; 56,348 papers: $24.70, ~2.8 h);
-%   +104,537 learned and +11,403 trusted triples. Incremental updates (build_full_kg --base) extract only new papers
-%   and give the same KG as a full rebuild.
-% - Proposal sentences left out: "promoted ... above a confidence threshold" (rule differs) and "This design allows
-%   the KG to act as a cache and reduce compute costs ..." (not supported by the results).
-
-\paragraph{Verifier.} We will use a separate LLM to act as a judge that reads the final KG-enriched response and extracts relationships from it, and labels these relationships as \textit{graph-supported}, \textit{passage-supported}, or \textit{unsupported}.
-% Proposal sentence left out: "We want to see if this verifier component can catch any hallucinations and improve
-% response quality." (the verifier does not feed back into answers).
-
-\subsection{Tools}
-Most of our system is built from existing tools and libraries.
-
-We use PrimeKG as the starting map by downloading it from the Harvard Dataverse. And we use UMLS (Unified Medical Language System) for the dictionary that gives each concept an ID. We plan to map PrimeKG's entities to those IDs.
-
-In order to extract medical terms and map them to their relating IDs, we plan to use scispaCy (to detect the terms) and SapBERT (to map them to their relating UMLS concepts).
-
-For the graph itself, we plan to use NetworkX (Python graph library), specifically its pagerank function for our Personalized PageRank. We will evaluate the retrieval with a tool called ranx (Python library for Ranking Evaluation) for Recall@k and nDCG.
-
-\todo{10}{1}{data source, search, models}
-% - PubMed abstracts fetched through NCBI E-utilities (proposal sentence with the local-copy alternative left out).
-% - Search: BM25S + MedCPT query and article encoders (the proposal's "three encoder models" sentence is left out;
-%   the cross-encoder was not used).
-% - Models: GPT-6 Luna answers and extracts; GPT-6.1 Terra judges answers and verifies claims (proposal named the
-%   Claude API, Ollama and Colab; those sentences are left out, as is the LightRAG sentence).
-
-\section{Benchmarks}
-\label{sec:benchmark}
-
-\todo{11}{4}{pre-cutoff benchmark and why it fails; construction of the post-cutoff benchmark}
-% - bench_v3: 80 two-hop questions from PrimeKG paths; question building kept only questions whose documents
-%   plain search could find, and the model alone scores 93.8% (Figure 2, top), so every setup is at the ceiling.
-% - bench_recent: hop 1 is a PrimeKG fact with a supporting document; hop 2 is a finding from a paper that entered
-%   PubMed on or after 2026-06-01 and whose concept pair has no PrimeKG edge. A judge confirms both facts against
-%   their documents. No filtering on retrievability or closed-book correctness. Table 1.
-% - Metrics: answer accuracy (LLM judge, aliases accepted); recall@10; all-hops recall@10 (every gold document of a
-%   question in the top 10).
-% - Proposal "Data" section left out (100k abstracts, review articles; numbers no longer match).
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lr@{}}
+\toprule
+\multicolumn{2}{@{}l}{\emph{Corpus}} \\
+\quad PubMed abstracts (pre-cutoff) & 91,364 \\
+\quad PMC passages (9,179 articles) & 180,527 \\
+\quad Mean words per document & 166 \\
+\quad Post-cutoff abstracts (2026-06-01 to 12-11) & 56,348 \\
+\quad Mean words per post-cutoff abstract & 257 \\
+\multicolumn{2}{@{}l}{\emph{Knowledge graph}} \\
+\quad Seed triples (PrimeKG, UMLS-keyed) & 4,032,162 \\
+\quad Concepts / relation types & 126,409 / 30 \\
+\quad Offline build: learned / newly trusted triples & 104,537 / 11,403 \\
+\multicolumn{2}{@{}l}{\emph{Benchmarks}} \\
+\quad Pre-cutoff (bench\_v3): questions (dev / test) & 80 (30 / 50) \\
+\quad Post-cutoff (bench\_recent): questions (dev / test) & 101 (30 / 71) \\
+\quad Mean words per question (v3 / recent) & 13.7 / 13.4 \\
+\quad Gold documents per question (v3 / recent) & 1.8 / 2.0 \\
+\quad Distinct answers (v3 / recent) & 45 / 93 \\
+\quad Closed-book accuracy, \% (v3 / recent) & 93.8 / 32.3 \\
+\bottomrule
+\end{tabular}
+\caption{\protect\todo{5}{4}{caption. Suggested: Corpus, knowledge graph and benchmark statistics. Dev/test splits exist, but all reported numbers use every question and no setting was tuned on the post-cutoff benchmark.}}
+\label{tab:data}
+\end{table}
 
 \begin{table}[t]
 \centering
@@ -179,14 +166,37 @@ Questions passing the fact check & 101 \\
 \quad drug $\rightarrow$ contraindication & 0 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{12}{4}{caption. Suggested: Construction of the post-cutoff benchmark. Example question: ``Which drug used to treat lung cancer has been associated with central diabetes insipidus?'' (nivolumab; hop-2 paper entered PubMed 2026-12-05).}}
+\caption{\protect\todo{6}{4}{caption. Suggested: Construction of the post-cutoff benchmark, from recent papers to questions that pass the fact check, by question type.}}
 \label{tab:benchmark}
 \end{table}
 
-\section{Experimental Setup}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_examples.pdf}
+  \caption{\protect\todo{7}{5}{caption. Suggested: Two post-cutoff questions. (a) The question, the gold answer, and its two facts: an old PrimeKG fact and a finding from a paper that entered PubMed after the cutoff. (b) A question the offline KG fixes: neither system retrieves the new paper, but the offline KG holds the new fact as a graph line. Questions and answers are model-written.}}
+  \label{fig:examples}
+\end{figure}
+
+\subsection{Data preprocessing}
+\todo{8}{3}{how the corpus, the seed KG and the search indexes were prepared, and why}
+% - PrimeKG -> UMLS: entities mapped to UMLS CUIs (unmapped ones keep a PKG: id); 30 relation types kept.
+% - Corpus: PubMed abstracts and PMC passages (articles split into passages, ids PMC...#pN); post-cutoff abstracts
+%   fetched with NCBI E-utilities by Entrez date >= 2026-06-01 (two weeks after the 2026-05-18 cutoff).
+% - Indexes: BM25S over all documents; MedCPT article embeddings (GPU); SapBERT index of UMLS names for linking.
+% - Benchmark construction: Luna extracts candidate findings from each recent paper; keep pairs with no PrimeKG
+%   edge; chain with a PrimeKG hop that shares the drug; Terra drafts the question (Table 2).
+
+\subsection{Data annotation}
+\todo{9}{5}{the automatic fact check and the manual check of 40 questions by two annotators, with agreement}
+% - Automatic: Terra checks both facts of every question against their documents (661 chains -> 101 questions).
+% - Manual (to do): Persons 5 and 2 label paper/annotation/benchmark_check.csv (40 random questions): is hop 1
+%   supported, is hop 2 supported, is the answer unique. Report agreement and Cohen's kappa
+%   (python paper/annotation/summarize.py) and what disagreements were about.
+
+% =====================================================================================================================
+\section{Baselines}
 \label{sec:setup}
 
-\subsection{Baselines}
 We propose the simplest possible experiment to act as a baseline for each key component in our system:
 \begin{itemize}
     \item \textbf{Answering Without Retrieval:} As a sanity check, we test if retrieval even helps at all for biomedical question-answering by having the LLM answer questions without retrieval or the KG.
@@ -194,7 +204,7 @@ We propose the simplest possible experiment to act as a baseline for each key co
     \item \textbf{Naive Forward Path:} We simply append all one-hop results to the user's query to test if the proposed more advanced graph expansion methods in the forward path help at all.
 \end{itemize}
 
-\todo{13}{5}{additional baselines and KG setups; repeats; second answer model; statistics}
+\todo{10}{5}{additional baselines and KG setups; repeats; second answer model; statistics; baseline results in one sentence (Table~\ref{tab:main})}
 % - Added baseline: BM25 + dense (MedCPT) fused with RRF, no KG -- the same search fused into every KG run; this is
 %   the primary comparison, fixed before the runs.
 % - Added baseline: seed KG only (never populated), isolating new facts from graph structure.
@@ -206,7 +216,142 @@ We propose the simplest possible experiment to act as a baseline for each key co
 %   paired bootstrap 95% CIs.
 % - Proposal baselines not run, left out: Random Graph Population, Naive Verifier (mention under Limitations).
 
-\section{Results}
+\paragraph{Hyperparameters and data splits.} \todo{11}{5}{the hyperparameters (Table~\ref{tab:hparams}), how they were chosen, and the splits}
+% - No training: every component is a pre-trained model, so there is no training set.
+% - Settings were fixed on the pre-cutoff benchmark (bench_v3) and the defaults in configs/default.yaml before the
+%   post-cutoff runs; nothing was tuned on bench_recent. A 64-question pilot version of the post-cutoff benchmark ran
+%   with identical configs and was then replaced by the 101-question version.
+% - Splits: dev/test lists exist (30/71) but all reported numbers use all 101 questions.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Setting & Value \\
+\midrule
+Entity-linking similarity threshold (SapBERT) & 0.7 \\
+Graph hops / max.\ paths per question & 2 / 200 \\
+Second-hop edges kept per hub node & 50 \\
+Paths ranked first & trusted, doc-backed \\
+PPR damping $\alpha$ & 0.85 \\
+RRF constant $k$ & 60 \\
+Retrieved abstracts in context & 10 \\
+KG fact lines in context & 30 \\
+Context budget (tokens) & 3,000 \\
+Promotion to trusted (distinct papers) & 2 \\
+Append strategy: max.\ terms & 15 \\
+RRF strategy: per-path searches & 20 \\
+Answer and extraction model & GPT-6 Luna \\
+Judge and verifier model & GPT-6.1 Terra \\
+Repeats per setup (post-cutoff) & 3 \\
+\bottomrule
+\end{tabular}
+\caption{\protect\todo{12}{1}{caption. Suggested: Hyperparameters shared by all KG setups (configs/default.yaml); none were tuned on the post-cutoff benchmark.}}
+\label{tab:hparams}
+\end{table}
+
+% =====================================================================================================================
+\section{Your approach}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_architecture.pdf}
+  \caption{\protect{System overview. The forward path for each user query (entity linking, 2-hop KG paths, PPR expansion combined with BM25/MedCPT search, context, answer), the KG populated offline from new papers (incrementally) or at query time from the retrieved abstracts (dashed), and the verifier labels the answer's claims.}}
+  \label{fig:architecture}
+\end{figure*}
+
+\subsection{Architecture Overview}
+\todo{13}{2}{architecture overview, referring to Figure~\ref{fig:architecture}}
+% - Proposal sentences left out: "We will build a RAG system ... using a self-populating KG. For each of the user's
+%   queries, the system will process it along a forward path and a reverse path." In the final system the reverse
+%   path runs offline over new papers (main system) or per query (query-time learning).
+
+\paragraph{Forward Path.} The forward path reads facts from the KG. The system first extracts entities using a pre-existing biomedical Named Entity Recognition (NER) model like scispaCy. Then, the system embeds these entities using the pre-existing SapBERT model. The system then performs nearest-neighbor search against a database of pre-computed embedding vectors representing the Unified Medical Language System Concept Unique Identifier (UMLS CUI) for medical concepts. This way, the important concepts in the user's query can be converted into standardized UMLS concept identifiers that we can then use to key the KG. The model then uses these extracted UMLS concepts to search the graph (up to two hops) for relevant information. We will compare three ways of appending KG information to the raw user query:
+
+\begin{itemize}
+    \item Appending all keywords and relationships found in the KG to the end of the raw query.
+    \item Starting a separate retrieval for each possible graph path originating from the concepts in the user's query to produce separate lists of results, and then merging those lists into a single ranked list using Reciprocal Rank Fusion.
+    \item Scoring each PubMed page/abstract that is found on the graph paths by how similar their embedding is to the embedding of the user's raw query, and then ranking the search results using Personalized PageRank.
+\end{itemize}
+
+\todo{14}{2}{evidence-first path ranking; fusion with plain search; context}
+% - Paths backed by trusted, document-supported facts are ranked first (at most 200 paths).
+% - The strategy's ranking is RRF-fused with BM25 + MedCPT dense search on the raw question (always on; the matching
+%   no-KG baseline is "BM25 + dense").
+% - Context: up to 30 KG fact lines, then the top 10 abstracts (3,000 tokens).
+
+\paragraph{Reverse Path.} The reverse path writes new facts into the KG. If the forward path retrieved new passages instead of using the cached KG results, then the system uses an LLM to extract relation triplets from these passages.
+\todo{15}{3}{layers, promotion rule, offline incremental population}
+% - Extracted triples enter the learned layer; promoted to trusted when stated by >= 2 distinct articles (no
+%   confidence threshold, unlike the proposal). The two layers limit error propagation from one wrong abstract or a
+%   hallucinated extraction.
+% - Offline population: extract every new paper once (GPT-6 Luna, $0.00044/paper; 56,348 papers: $24.70, ~2.8 h);
+%   +104,537 learned and +11,403 trusted triples. Incremental updates (build_full_kg --base) extract only new papers
+%   and give the same KG as a full rebuild.
+% - Proposal sentences left out: "promoted ... above a confidence threshold" (rule differs) and "This design allows
+%   the KG to act as a cache and reduce compute costs ..." (not supported by the results).
+
+\paragraph{Verifier.} We will use a separate LLM to act as a judge that reads the final KG-enriched response and extracts relationships from it, and labels these relationships as \textit{graph-supported}, \textit{passage-supported}, or \textit{unsupported}.
+% Proposal sentence left out: "We want to see if this verifier component can catch any hallucinations and improve
+% response quality." (the verifier does not feed back into answers).
+
+\subsection{Implementation and Tools}
+Most of our system is built from existing tools and libraries.
+
+We use PrimeKG as the starting map by downloading it from the Harvard Dataverse. And we use UMLS (Unified Medical Language System) for the dictionary that gives each concept an ID. We plan to map PrimeKG's entities to those IDs.
+
+In order to extract medical terms and map them to their relating IDs, we plan to use scispaCy (to detect the terms) and SapBERT (to map them to their relating UMLS concepts).
+
+For the graph itself, we plan to use NetworkX (Python graph library), specifically its pagerank function for our Personalized PageRank. We will evaluate the retrieval with a tool called ranx (Python library for Ranking Evaluation) for Recall@k and nDCG.
+
+\todo{16}{1}{data source, search, models}
+% - PubMed abstracts fetched through NCBI E-utilities (proposal sentence with the local-copy alternative left out).
+% - Search: BM25S + MedCPT query and article encoders (the proposal's "three encoder models" sentence is left out;
+%   the cross-encoder was not used).
+% - Models: GPT-6 Luna answers and extracts; GPT-6.1 Terra judges answers and verifies claims (proposal named the
+%   Claude API, Ollama and Colab; those sentences are left out, as is the LightRAG sentence).
+% - NetworkX (PPR) and ranx (recall, nDCG) were used as planned; change "we plan to" to the past tense.
+
+\todo{17}{2}{code link; what we implemented ourselves and where (Table~\ref{tab:code}); existing code reused; hardware; issues we could not solve; whether the approach should fail like the baselines}
+% - Code: https://github.com/ericnator3000/Biomedical-RAG (must be public before submission). 242 tests.
+% - Implemented ourselves: everything in Table 4 (no existing KG-RAG implementation was reused; pre-trained models
+%   come from Hugging Face / scispaCy; HippoRAG and LightRAG were read, not used).
+% - Hardware: one laptop (NVIDIA RTX A2000 Laptop GPU, 32 GB RAM) for linking, embeddings and the KG; LLM calls
+%   through the OpenAI API.
+% - Unsolved: linking is serialized (~5.6 papers/s in the offline build); the KG takes ~55 s to load; no
+%   contraindication questions survive the fact check.
+% - Expected failures: like the baselines, the KG setups fail when the hop-2 fact is missing (Table 7).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.42\columnwidth}p{0.55\columnwidth}@{}}
+\toprule
+Component & Files (\texttt{biorag/}) \\
+\midrule
+Seed KG (PrimeKG $\rightarrow$ UMLS) & \texttt{data/build\_primekg.py} \\
+Corpus and indexes & \texttt{data/fetch\_corpus.py}, \texttt{add\_recent.py}, \texttt{build\_bm25.py}, \texttt{build\_dense.py} \\
+Entity linking & \texttt{forward/linker.py}, \texttt{build\_linker\_index.py} \\
+Path search and ranking & \texttt{forward/graph\_retrieval.py} \\
+Expansion, PPR, RRF, context & \texttt{forward/expansion.py}, \texttt{forward.py} \\
+KG store, layers, promotion & \texttt{kg/store.py} \\
+Triple extraction (reverse path) & \texttt{kg/extractor.py}, \texttt{reverse.py} \\
+Offline and incremental build & \texttt{data/build\_full\_kg.py} \\
+Answering and pipeline & \texttt{pipeline/answer.py}, \texttt{run.py} \\
+Verifier & \texttt{verify/llm\_judge.py} \\
+Baselines & \texttt{eval/baselines.py} \\
+Benchmarks & \texttt{eval/build\_benchmark\_v2.py}, \texttt{build\_benchmark\_recent.py} \\
+Judge, metrics, paired tests & \texttt{eval/judge.py}, \texttt{metrics.py}, \texttt{compare.py} \\
+\bottomrule
+\end{tabular}
+\caption{\protect\todo{18}{2}{caption. Suggested: What we implemented and where it lives in the repository.}}
+\label{tab:code}
+\end{table}
+
+\subsection{Results}
 
 \begin{table*}[t]
 \centering
@@ -226,30 +371,30 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 \textbf{Offline-updated KG} & \textbf{64.7} (63.4 / 63.4 / 67.3) & \textbf{67.3} & \textbf{0.322} & \textbf{0.099} & 4.8 & 0.00054 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{14}{4}{caption. Suggested: Results on the post-cutoff benchmark (101 questions); Terra is a single run; seconds per question are approximate ($\pm$1\,s, sequential runs); cost excludes claim verification; the offline KG adds a one-time build of \$24.70.}}
+\caption{\protect\todo{19}{4}{caption. Suggested: Results on the post-cutoff benchmark (101 questions); Terra is a single run; seconds per question are approximate ($\pm$1\,s, sequential runs); cost excludes claim verification; the offline KG adds a one-time build of \$24.70.}}
 \label{tab:main}
 \end{table*}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_accuracy.pdf}
-  \caption{\protect\todo{15}{4}{caption. Suggested: Answer accuracy before and after the training cutoff: on pre-cutoff questions every setup is at the ceiling; on post-cutoff questions only the offline-updated KG clearly beats retrieval without a KG.}}
+  \caption{\protect\todo{20}{4}{caption. Suggested: Answer accuracy before and after the training cutoff: on pre-cutoff questions every setup is at the ceiling; on post-cutoff questions only the offline-updated KG clearly beats retrieval without a KG.}}
   \label{fig:accuracy}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_paired.pdf}
-  \caption{\protect\todo{16}{4}{caption. Suggested: Paired accuracy differences on the post-cutoff benchmark with 95\% bootstrap CIs; primary comparison BM25 + dense $\rightarrow$ offline KG, +12.5 points, sign test $p = 0.014$.}}
+  \caption{\protect\todo{21}{4}{caption. Suggested: Paired accuracy differences on the post-cutoff benchmark with 95\% bootstrap CIs; primary comparison BM25 + dense $\rightarrow$ offline KG, +12.5 points, sign test $p = 0.014$.}}
   \label{fig:paired}
 \end{figure}
 
-\paragraph{Pre-cutoff benchmark.} \todo{17}{4}{pre-cutoff results (Figure~\ref{fig:accuracy} top, Appendix Table~\ref{tab:v3})}
+\paragraph{Pre-cutoff benchmark.} \todo{22}{4}{pre-cutoff results (Figure~\ref{fig:accuracy} top, Appendix Table~\ref{tab:v3})}
 % - All setups 92-98%; BM25+dense -> KG 74 -> 78 correct, p = 0.125 (inconclusive).
 % - Held-out KG: learning off 68/80 vs on 63/80, p = 0.30; ranking/labeling variants do not rescue it.
 % - Expansion strategies (no fusion): naive 96.3, append 88.7, RRF 96.3, PPR 97.5 -- all at the ceiling.
 
-\paragraph{Post-cutoff benchmark.} \todo{18}{4}{post-cutoff results (Table~\ref{tab:main}, Figures~\ref{fig:accuracy} and \ref{fig:paired})}
+\paragraph{Post-cutoff benchmark.} \todo{23}{4}{post-cutoff results (Table~\ref{tab:main}, Figures~\ref{fig:accuracy} and \ref{fig:paired})}
 % - Offline KG vs BM25+dense: +12.5 pts [+3.6, +21.8], 24 vs 9 questions, p = 0.014 (single run: 52 -> 64, p = 0.029).
 % - Offline KG vs seed KG: +15.5 pts, p = 0.008 -> the gain comes from the new facts, not graph structure.
 % - Query-time learning vs BM25+dense: -8.3 pts, p = 0.007; second pass -8.3, p = 0.041; vs seed KG -5.3, p = 0.12.
@@ -257,7 +402,7 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 % - All-hops recall@10: 0.099 (offline KG) vs 0.040 (BM25+dense).
 % - Terra: same direction; offline KG vs BM25+dense +9.9 pts, p = 0.087 (single run, n.s.); vs seed KG p = 0.002.
 
-\paragraph{Cost.} \todo{19}{1}{speed and cost (Table~\ref{tab:main}, Figure~\ref{fig:cost})}
+\paragraph{Cost.} \todo{24}{1}{speed and cost (Table~\ref{tab:main}, Figure~\ref{fig:cost})}
 % - Per question the offline KG matches BM25+dense in latency (4.8 vs 5.0 s) and cost ($0.00054 vs $0.00057):
 %   graph search adds ~0.5 s, but answers are shorter (336 vs 552 output tokens).
 % - Query-time learning: ~21 s and $0.0044 per question (about 10 extraction calls each).
@@ -267,11 +412,11 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_cost.pdf}
-  \caption{\protect\todo{20}{1}{caption. Suggested: Cumulative LLM cost including the one-time offline KG build; per-question cost excludes claim verification.}}
+  \caption{\protect\todo{25}{1}{caption. Suggested: Cumulative LLM cost including the one-time offline KG build; per-question cost excludes claim verification.}}
   \label{fig:cost}
 \end{figure}
 
-\paragraph{Verifier.} \todo{21}{5}{verifier results (Table~\ref{tab:verifier})}
+\paragraph{Verifier.} \todo{26}{5}{verifier results (Table~\ref{tab:verifier})}
 % - Unsupported claims: 6.5% with the offline KG vs 16.0% (seed KG) and 18.2% (query-time learning).
 
 \begin{table}[t]
@@ -287,30 +432,102 @@ Query-time learning & 147 & 28 & 39 (18.2) & 214 \\
 Offline KG & 188 & 15 & 14 (6.5) & 217 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{22}{5}{caption. Suggested: Verifier labels for the claims in the answers (repeat 1, 101 questions).}}
+\caption{\protect\todo{27}{5}{caption. Suggested: Verifier labels for the claims in the answers (repeat 1, 101 questions).}}
 \label{tab:verifier}
 \end{table}
 
-\section{Analysis and Discussion}
+% =====================================================================================================================
+\section{Error analysis}
+\label{sec:errors}
 
-\todo{23}{3}{why query-time learning hurts; why the offline KG helps; failure cases}
-% - Query-time learning: single-paper, low-confidence facts crowd PrimeKG facts out of the context, and extraction
-%   errors are presented as facts (e.g. "leflunomide treats Felty syndrome").
-% - Offline KG: supplies the bridge. Search on the question cannot reach the hop-2 paper; the KG path leads to it
-%   (all-hops recall 0.040 -> 0.099).
-% - Seed KG alone does not beat BM25+dense: structure without the new facts adds nothing.
-% - Failure cases: 3-5 fixed and broken questions each; IDs in results/compare_recent_*.json (fixed_qids, broken_qids).
+\todo{28}{3}{why query-time learning hurts; why the offline KG helps, using Table~\ref{tab:split}}
+% - Query-time learning is circular: it read 541 papers but only 39 of the 101 hop-2 papers (offline build: 92), and
+%   those were already in the context; it learns after answering; 52 of 1,748 learned facts (3%) became trusted.
+% - Offline KG: when it holds the question's hop-2 fact (58 questions) it answers 78% vs 50% for BM25 + dense; on the
+%   other 43 it is no better (44% vs 53%). The gain is the new facts, not graph structure (seed KG 45% / 49%).
 
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+& \multicolumn{2}{c}{Hop-2 fact in the offline KG} \\
+\cmidrule(l){2-3}
+Setup (repeat 1) & yes (58 q.) & no (43 q.) \\
+\midrule
+No retrieval & 21/58 (36) & 17/43 (40) \\
+BM25 + dense (no KG) & 29/58 (50) & 23/43 (53) \\
+Seed KG only & 26/58 (45) & 21/43 (49) \\
+Query-time learning & 25/58 (43) & 19/43 (44) \\
+Offline-updated KG & 45/58 (78) & 19/43 (44) \\
+\bottomrule
+\end{tabular}
+\caption{\protect\todo{29}{3}{caption. Suggested: Correct answers (\%) split by whether the offline KG contains the question's hop-2 fact; the offline KG gains only where it holds the new fact.}}
+\label{tab:split}
+\end{table}
+
+\subsection{Manual error analysis}
+\todo{30}{3}{manual labels of all 143 wrong answers of three setups (Table~\ref{tab:errors}): what fails, how often, examples, and how to fix it}
+% - Sheet: paper/annotation/error_analysis.csv (one row per wrong answer; computed columns already filled).
+%   Labelling split: Person 3 the BM25 + dense rows (49), Person 1 the offline KG rows (37), Person 4 the
+%   query-time learning rows (57). Then python paper/annotation/summarize.py prints the rows for the table.
+% - Error types: MISS, IGNORED, KG-WRONG, HEDGE, JUDGE, QUESTION, OTHER (definitions in the guide).
+% - Discuss 2-3 examples (as a figure if model text is quoted) and one fix per main error type.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+& BM25 + & Offline & Query-time \\
+& dense & KG & learning \\
+\midrule
+Wrong answers & 49 & 37 & 57 \\
+\quad hop-1 paper in top 10 & 5 (10) & 2 (5) & 5 (9) \\
+\quad hop-2 paper in top 10 & 4 (8) & 8 (22) & 5 (9) \\
+\quad offline KG has the hop-2 fact & 29 (59) & 13 (35) & 33 (58) \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Manual error type (to fill in)}} \\
+Missing evidence & -- & -- & -- \\
+Evidence ignored & -- & -- & -- \\
+Wrong KG fact & -- & -- & -- \\
+Hedged / several answers & -- & -- & -- \\
+Judge error & -- & -- & -- \\
+Flawed question & -- & -- & -- \\
+Other & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\caption{\protect\todo{31}{3}{caption. Suggested: Wrong answers of three setups (repeat 1), with counts (\%) from the run records and manual error types.}}
+\label{tab:errors}
+\end{table}
+
+% =====================================================================================================================
 \section{Limitations}
 
-\todo{24}{5}{limitations}
+\todo{32}{5}{limitations}
 % - 101 questions, one domain, one LLM family, LLM judge; no contraindication questions (too rare in abstracts).
 % - 32% closed-book accuracy: some post-cutoff findings can be guessed.
 % - Not run: random population, trusted-layer-only, naive verifiers. Timings approximate.
 
+% =====================================================================================================================
+\section{Contributions of group members}
+
+\todo{33}{2}{one line per member; each member confirms their own line}
+\begin{itemize}
+    \item Eric Yao:
+    \item Caleb Chang:
+    \item Vedanta Gawande:
+    \item Kashvi Agarwal:
+    \item Samik Wangneo:
+\end{itemize}
+% Fill from the git history (git shortlog -sn) and the person roles in paper/Writing_Guide.pdf.
+
+% =====================================================================================================================
 \section{Conclusion}
 
-\todo{25}{2}{conclusion and future work}
+\todo{34}{2}{takeaways; what was surprisingly difficult; whether the results surprised us; future work}
 
 \bibliographystyle{apalike}
 \footnotesize
@@ -343,11 +560,11 @@ Setup (bench\_v3, 80 questions, 1 run) & Accuracy (\%) \\
 \quad \quad second pass & 77.5 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{26}{3}{caption. Suggested: Ablations on the pre-cutoff benchmark; query-time learning never beats no learning.}}
+\caption{\protect\todo{35}{3}{caption. Suggested: Ablations on the pre-cutoff benchmark; query-time learning never beats no learning.}}
 \label{tab:v3}
 \end{table}
 
-\todo{27}{1}{optional: configuration table, prompts, more benchmark examples}
+\todo{36}{1}{optional: configuration table, prompts, more benchmark examples}
 % Proposal "Schedule" section left out.
 
 \end{document}

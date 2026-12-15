@@ -6,6 +6,8 @@ fig_architecture.pdf  system diagram (forward path, offline / query-time populat
 fig_accuracy.pdf      answer accuracy per setup: bench_v3 (pre-cutoff) and bench_recent (post-cutoff, 3 repeats)
 fig_paired.pdf        paired accuracy differences with 95% CIs (results/compare_recent_*.json)
 fig_cost.pdf          cumulative LLM cost vs. number of questions (offline build amortised)
+fig_examples.pdf      two benchmark questions with their facts, and the two systems' answers to one of them
+                      (model-written text goes in a figure, as the course template requires)
 """
 from __future__ import annotations
 
@@ -214,10 +216,84 @@ def fig_architecture():
     plt.close(fig)
 
 
+# ---------------------------------------------------------------- examples
+def _first_sentence(text: str) -> str:
+    return text.strip().split(". ")[0].rstrip(".") + "."
+
+
+def fig_examples():
+    import textwrap
+    bench = ROOT / "bench_recent"
+    qs = {json.loads(l)["qid"]: json.loads(l) for l in open(bench / "questions.jsonl", encoding="utf-8")}
+    meta = json.loads((bench / "meta.json").read_text())
+    ans = {e: {json.loads(l)["qid"]: json.loads(l)["answer"]
+               for l in open(RUNS / "recent" / e / "records.jsonl", encoding="utf-8")}
+           for e in ("recent_baseline_fusion", "recent_kg_offline")}
+    # Concept names for the hop facts (preferred names from the concept table).
+    ex1, ex2 = "q0001", "q0011"
+    facts = {ex1: ("nivolumab", "indication", "lung cancer", "drug effect", "central diabetes insipidus"),
+             ex2: ("eribulin", "indication", "liposarcoma", "drug effect", "pleural effusion")}
+
+    def block(qid, extra):
+        q, m = qs[qid], meta[qid]
+        d, r1, e1, r2, e2 = facts[qid]
+        lines = [("b", f"Question ({qid}): ") , ("", q["question"]), ("b", "Gold answer: "), ("", q["answer"]),
+                 ("b", "Hop 1, PrimeKG fact: "), ("", f"{d} \u2014{r1}\u2192 {e1}  (document {m['hop1_doc']})"),
+                 ("b", "Hop 2, new finding: "),
+                 ("", f"{d} \u2014{r2}\u2192 {e2}  ({m['recent_doc']}, entered PubMed {m['edat']}; "
+                      f"no PrimeKG edge)")] + extra
+        return lines
+
+    blocks = [("(a) A benchmark question", block(ex1, [])),
+              ("(b) A question fixed by the offline KG", block(ex2, [
+                  ("b", "BM25 + dense answer: "), ("", f"\u201c{_first_sentence(ans['recent_baseline_fusion'][ex2])}\u201d (wrong)"),
+                  ("b", "Offline KG answer: "), ("", f"\u201c{_first_sentence(ans['recent_kg_offline'][ex2])}\u201d (correct)"),
+                  ("b", "Hop-2 paper in top 10: "), ("", "no (both systems)")]))]
+    width = 54
+    rendered = []
+    for head, lines in blocks:
+        out = [(head, "h")]
+        for i in range(0, len(lines), 2):
+            label, text = lines[i][1], lines[i + 1][1]
+            wrapped = textwrap.wrap(label + text, width) or [""]
+            for j, w in enumerate(wrapped):
+                out.append((w, "lb" if j == 0 else ""))
+        rendered.append(out)
+    n = sum(len(r) for r in rendered) + 1
+    fig, ax = plt.subplots(figsize=(COL, 0.128 * n + 0.15))
+    ax.set_axis_off()
+    y, step = 1.0, 1.0 / n
+    for out in rendered:
+        for text, kind in out:
+            if kind == "h":
+                ax.text(0.0, y, text, fontsize=7.6, fontweight="bold", color=BLUE, va="top", transform=ax.transAxes)
+            elif kind == "lb":
+                label = next((l for l in ("Question", "Gold answer:", "Hop 1, PrimeKG fact:", "Hop 2, new finding:",
+                                          "BM25 + dense answer:", "Offline KG answer:", "Hop-2 paper in top 10:") if text.startswith(l)), "")
+                rest = text[len(label):]
+                t = ax.text(0.02, y, label, fontsize=7, fontweight="bold", color=TEXT, va="top", transform=ax.transAxes)
+                if label.startswith("Question"):  # "Question (qid): " label carries the qid
+                    label_end = text.index(":") + 1
+                    t.set_text(text[:label_end])
+                    rest = text[label_end:]
+                fig.canvas.draw()
+                bb = t.get_window_extent().transformed(ax.transAxes.inverted())
+                ax.text(bb.x1, y, rest, fontsize=7, color=TEXT, va="top", transform=ax.transAxes)
+            else:
+                ax.text(0.02, y, text, fontsize=7, color=TEXT, va="top", transform=ax.transAxes)
+            y -= step
+        if out is not rendered[-1]:
+            ax.plot([0, 1], [y - step * 0.15] * 2, color=MUTED, linewidth=0.6, transform=ax.transAxes)
+        y -= step * 0.6 if out is rendered[-1] else step * 0.9
+    fig.savefig(OUT / "fig_examples.pdf", bbox_inches="tight", pad_inches=0.03)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     fig_architecture()
     fig_accuracy()
     fig_paired()
     fig_cost()
+    fig_examples()
     print("wrote", sorted(p.name for p in OUT.glob("*.pdf")))
