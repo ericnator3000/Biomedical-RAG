@@ -6,7 +6,6 @@
 Writes, next to this file:
   error_analysis.csv    every wrong answer of BM25 + dense, the offline KG and query-time learning (repeat 1),
                         with computed retrieval columns and empty label columns (error_type, notes, annotator)
-  benchmark_check.csv   40 random benchmark questions with both gold documents, for two annotators to check
   computed_rows.tex     the computed rows of the error-analysis table (copy into report.tex)
   computed_split.tex    accuracy split by whether the offline KG contains the question's hop-2 fact
 
@@ -15,7 +14,6 @@ Fill the label columns in a spreadsheet, save as CSV with the same name, then ru
 from __future__ import annotations
 
 import json
-import random
 from pathlib import Path
 
 import pandas as pd
@@ -83,22 +81,6 @@ def error_sheet(qs, meta, hop2_in_kg):
     return computed
 
 
-def check_sheet(qs, meta, n=40, seed=0):
-    corpus = pd.read_parquet(ROOT / "data_recent" / "corpus.parquet", columns=["doc_id", "title", "text"])
-    corpus = corpus.set_index("doc_id")
-    qids = sorted(random.Random(seed).sample(sorted(qs), n))
-    rows = []
-    for qid in qids:
-        q, m = qs[qid], meta[qid]
-        d1, d2 = corpus.loc[m["hop1_doc"]], corpus.loc[m["recent_doc"]]
-        rows.append({"qid": qid, "question": q["question"], "gold_answer": q["answer"],
-                     "hop1_doc": m["hop1_doc"], "hop1_text": d1["text"],
-                     "hop2_doc": m["recent_doc"], "hop2_entered_pubmed": m["edat"], "hop2_text": d2["text"],
-                     **{f"{a}_{c}": "" for a in ("A", "B")
-                        for c in ("hop1_supported", "hop2_supported", "answer_unique", "notes")}})
-    pd.DataFrame(rows).to_csv(HERE / "benchmark_check.csv", index=False, encoding="utf-8-sig")
-
-
 SPLIT = {"recent_baseline_none": "No retrieval", "recent_baseline_fusion": "BM25 + dense (no KG)",
          "recent_kg_pop_none": "Seed KG only", "recent_kg_learn": "Query-time learning",
          "recent_kg_offline": "Offline-updated KG"}
@@ -125,7 +107,6 @@ def main():
     split = split_rows(hop2_in_kg)
     (HERE / "computed_split.tex").write_text("\n".join(split) + "\n", encoding="utf-8")
     print("\n".join(split))
-    check_sheet(qs, meta)
     cols = list(SETUPS.values())
     pct = lambda s, k: f"{s[k]} ({100 * s[k] / s['n']:.0f})"
     lines = [" & ".join(["Wrong answers"] + [str(computed[c]["n"]) for c in cols]) + r" \\",

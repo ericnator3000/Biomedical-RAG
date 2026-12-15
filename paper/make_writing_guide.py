@@ -68,7 +68,7 @@ def table(rows, widths):
 # n, location, title, length, write (what the text must do), facts (numbers / content to use),
 # extra: list of (label, [items]) blocks, e.g. proposal text left out or a suggested caption.
 # NEW marks TODOs added for the course template (not in the earlier skeleton).
-NEW = {1, 3, 5, 7, 8, 9, 11, 12, 17, 18, 29, 30, 31, 33, 34}
+NEW = {1, 3, 5, 7, 8, 10, 11, 16, 17, 28, 29, 30, 32, 33}
 TODOS = [
     (1, "2 What you proposed vs. what you accomplished", "Proposed vs. accomplished list",
      "a list of 8–10 items, at most one column (~150 words)",
@@ -186,21 +186,7 @@ TODOS = [
       "Question generation (biorag/eval/build_benchmark_recent.py): Luna extracts candidate findings from each "
       "recent paper (9,755); keep pairs with no PrimeKG edge; chain each with a PrimeKG hop that shares the drug "
       "(661 chains); Terra writes the question and checks both facts (101 kept)."], []),
-    (9, "4.2 Data annotation", "Automatic fact check and a manual check with agreement", "~200 words, after labelling",
-     ["Describe the automatic fact check. Then do the manual check described below and report its numbers: "
-      "agreement, Cohen's kappa, how many questions both annotators accept, and what the disagreements were about.",
-      "If time runs out, report the automatic check only and say that no human check was done."],
-     ["Automatic: Terra confirms both facts of every candidate against their documents (661 chains → 101 "
-      "questions).",
-      "Manual: Persons 5 and 2 each label all 40 rows of paper/annotation/benchmark_check.csv on their own, "
-      "without discussing. Columns A_* belong to Person 5 and B_* to Person 2.",
-      "Labels per question (y / n): hop1_supported (the hop-1 text states the drug–concept fact); "
-      "hop2_supported (the post-cutoff abstract states the finding); answer_unique (y / n / unsure: the "
-      "question has one clear answer). Notes are optional.",
-      "Then run python paper/annotation/summarize.py. It prints agreement, kappa and the number of questions "
-      "both annotators accept for each label.",
-      "Takes about 1.5–2 hours per annotator (40 short abstracts)."], []),
-    (10, "5 Baselines (after the list)", "Added baselines, KG setups, protocol, statistics", "~150 words",
+    (9, "5 Baselines (after the list)", "Added baselines, KG setups, protocol, statistics", "~150 words",
      ["Name the two baselines added after the proposal, the KG setups, the repeats, the second model and the "
       "statistics. State that the primary comparison was fixed before the runs. End with one sentence on the "
       "baseline results (Table 5)."],
@@ -215,8 +201,8 @@ TODOS = [
       "pooled over repeats; paired bootstrap 95% confidence intervals.",
       "Baseline results: no retrieval 32.3%, BM25 44.2%, BM25 + dense 52.1%."],
      [("Proposal text left out here", ["The Random Graph Population and Naive Verifier baselines (not run; mention "
-                                       "them in Limitations, TODO 32)."])]),
-    (11, "5 › Hyperparameters and data splits", "Hyperparameters, how they were set, splits", "~120 words",
+                                       "them in Limitations, TODO 31)."])]),
+    (10, "5 › Hyperparameters and data splits", "Hyperparameters, how they were set, splits", "~120 words",
      ["Refer to Table 3, say how the values were chosen, and describe the splits. The template takes points off "
       "for tuning on the test set, so state clearly that nothing was tuned on the post-cutoff benchmark."],
      ["Nothing is trained: every component is a pre-trained model or an API model, so there is no training set.",
@@ -227,7 +213,7 @@ TODOS = [
       "changed in between.",
       "Splits: bench_recent has dev/test lists (30/71) and bench_v3 has 30/50. Since nothing was tuned, all "
       "reported numbers use every question."], []),
-    (12, "5 Baselines", "Table 3: hyperparameters (build the table)", "a two-column table + caption",
+    (11, "5 Baselines", "Table 3: hyperparameters (build the table)", "a two-column table + caption",
      ["Make a two-column table (\\footnotesize; label column p{0.6\\columnwidth} so it fits the column) with "
       "the settings below in your own labels, and a 1-sentence caption. Label it tab:hparams."],
      ["Entity-linking threshold (SapBERT cosine similarity) 0.7; 2 graph hops; at most 200 paths per question; "
@@ -237,7 +223,7 @@ TODOS = [
       "Append strategy: at most 15 terms; RRF strategy: 20 per-path searches.",
       "Models: GPT-6 Luna (answers, extraction); GPT-6.1 Terra (judge, verifier). 3 repeats per post-cutoff setup.",
       "Source: configs/default.yaml. Caption content: shared by all KG setups; none tuned on bench_recent."], []),
-    (13, "6.1 Architecture Overview", "Architecture overview", "~100 words",
+    (12, "6.1 Architecture Overview", "Architecture overview", "~100 words",
      ["Introduce the forward path, the reverse path and the verifier, referring to Figure 2. Say that the reverse "
       "path runs in one of two modes and which one is the main system."],
      ["Forward path: answers a question from KG paths plus retrieved abstracts.",
@@ -247,7 +233,7 @@ TODOS = [
      [("Proposal text left out here", ["“We will build a RAG system for biomedical question-answering using a "
                                        "self-populating KG. For each of the user's queries, the system will process "
                                        "it along a forward path and a reverse path.”"])]),
-    (14, "6.1 › Forward Path (after the three strategies)", "Path ranking, fusion, context", "~100 words",
+    (13, "6.1 › Forward Path (after the three strategies)", "Path ranking, fusion, context", "~100 words",
      ["Explain what happens after the strategies: path ranking, fusion with plain search, and the context, plus "
       "one sentence on why fusion is always on."],
      ["The three strategies plus the naive baseline make four; all main runs use PPR.",
@@ -257,7 +243,7 @@ TODOS = [
       "the raw question, so the KG adds to plain search instead of replacing it. The matching baseline without a "
       "KG (“BM25 + dense”) isolates the KG's contribution.",
       "Context: up to 30 KG fact lines, then the top 10 abstracts, at most 3,000 tokens."], []),
-    (15, "6.1 › Reverse Path", "Layers, promotion, population modes", "~120 words",
+    (14, "6.1 › Reverse Path", "Layers, promotion, population modes", "~120 words",
      ["Describe the two layers and the promotion rule, then the two population modes and incremental updates."],
      ["Extracted triples enter the learned layer; a triple is promoted to trusted once at least 2 distinct papers "
       "state it. The two layers limit error propagation from one wrong abstract or a hallucinated extraction.",
@@ -272,7 +258,7 @@ TODOS = [
                                        "confidence threshold by multiple other sources.” (the rule is 2+ papers, no "
                                        "threshold) and “This design allows the KG to act as a cache and reduce "
                                        "compute costs …” (not supported by the results)."])]),
-    (16, "6.2 Implementation and Tools (after the copied paragraphs)", "Data source, search, models",
+    (15, "6.2 Implementation and Tools (after the copied paragraphs)", "Data source, search, models",
      "2–3 sentences, ~60 words",
      ["Finish the tools list with what the proposal named incorrectly. Also change the copied “we plan to … / "
       "we will …” sentences above to the past tense."],
@@ -283,7 +269,7 @@ TODOS = [
       "NetworkX (PageRank for PPR) and ranx (recall@k, nDCG) were used as the proposal planned."],
      [("Proposal text left out here", ["The NCBI sentence (with its local-copy alternative), “the three encoder "
                                        "models in MedCPT”, the LightRAG sentence, Ollama/Colab and the Claude API."])]),
-    (17, "6.2 Implementation and Tools", "Code, own vs. reused code, hardware, unsolved issues", "2 paragraphs, ~220 words",
+    (16, "6.2 Implementation and Tools", "Code, own vs. reused code, hardware, unsolved issues", "2 paragraphs, ~220 words",
      ["The template asks for each of the items below explicitly (in bold: which models or algorithms we "
       "implemented ourselves and which files hold them). Paragraph 1: code link, what we wrote, what we reused, "
       "and the hardware. Paragraph 2: issues we could not solve, and whether we expect the approach to fail like "
@@ -302,7 +288,7 @@ TODOS = [
       "4.1M-triple KG takes about 55 s; contraindication questions never pass the fact check.",
       "Failure expectations: like the baselines, the KG setups fail when the new fact is missing; the offline KG "
       "is no better than BM25 + dense on the 43 questions whose hop-2 fact it lacks (Table 7)."], []),
-    (18, "6.2 Tools", "Table 4: code map (build the table)", "a two-column table + caption",
+    (17, "6.2 Tools", "Table 4: code map (build the table)", "a two-column table + caption",
      ["Make a table of the components we implemented and their files (paths under biorag/), in your own "
       "component names, with a 1-sentence caption. Use p{} columns whose widths add up to less than "
       "0.95\\columnwidth. Label it tab:code."],
@@ -314,18 +300,18 @@ TODOS = [
       "data/build_full_kg.py. Answering and pipeline: pipeline/answer.py, run.py.",
       "Verifier: verify/llm_judge.py. Baselines: eval/baselines.py. Benchmarks: eval/build_benchmark_v2.py, "
       "build_benchmark_recent.py. Judge, metrics, paired tests: eval/judge.py, metrics.py, compare.py."], []),
-    (19, "6.3 Results", "Table 5 caption", "2 sentences", ["Replace the red caption."], [],
+    (18, "6.3 Results", "Table 5 caption", "2 sentences", ["Replace the red caption."], [],
      [("Caption should say (rephrase it)", ["Results on the post-cutoff benchmark (101 questions). Terra is a single run; seconds "
                              "per question are approximate (±1 s, sequential runs); cost excludes claim "
                              "verification; the offline KG adds a one-time build of $24.70."])]),
-    (20, "6.3 Results", "Figure 3 caption", "1–2 sentences", ["Replace the red caption."], [],
+    (19, "6.3 Results", "Figure 3 caption", "1–2 sentences", ["Replace the red caption."], [],
      [("Caption should say (rephrase it)", ["Answer accuracy before and after the training cutoff. On pre-cutoff questions every "
                              "setup is at the ceiling; on post-cutoff questions only the offline-updated KG clearly "
                              "beats retrieval without a KG."])]),
-    (21, "6.3 Results", "Figure 4 caption", "1–2 sentences", ["Replace the red caption."], [],
+    (20, "6.3 Results", "Figure 4 caption", "1–2 sentences", ["Replace the red caption."], [],
      [("Caption should say (rephrase it)", ["Paired accuracy differences on the post-cutoff benchmark with 95% bootstrap CIs. "
                              "Primary comparison: BM25 + dense → offline KG, +12.5 points, sign test p = 0.014."])]),
-    (22, "6.3 › Pre-cutoff benchmark", "Pre-cutoff results", "~100 words",
+    (21, "6.3 › Pre-cutoff benchmark", "Pre-cutoff results", "~100 words",
      ["Report that the pre-cutoff benchmark is at the ceiling and that query-time learning does not help even "
       "with variants. Refer to Figure 3 (top) and Table 9."],
      ["All setups score 92–98%. BM25 + dense → KG: 74 → 78 correct, p = 0.125 (inconclusive).",
@@ -334,7 +320,7 @@ TODOS = [
       "fusion, second pass) score 77.5–82.5%, all below no learning (85.0%).",
       "Expansion strategies without fusion: naive 96.3, append 88.7, RRF 96.3, PPR 97.5, all at the ceiling."],
      []),
-    (23, "6.3 › Post-cutoff benchmark", "Main results", "~180 words",
+    (22, "6.3 › Post-cutoff benchmark", "Main results", "~180 words",
      ["Lead with the primary comparison, then the source of the gain, the negative result, retrieval, and the "
       "second model. Refer to Table 5 and Figures 3–4."],
      ["Primary: offline KG vs BM25 + dense, +12.5 points [95% CI +3.6, +21.8]; better on 24 questions, worse on "
@@ -346,7 +332,7 @@ TODOS = [
       "All-hops recall@10: 0.099 (offline KG) vs 0.040 (BM25 + dense).",
       "Terra: same direction; offline KG vs BM25 + dense +9.9 points, p = 0.087 (single run, not significant); "
       "vs seed KG p = 0.002."], []),
-    (24, "6.3 › Cost", "Speed and cost", "~120 words",
+    (23, "6.3 › Cost", "Speed and cost", "~120 words",
      ["Compare per-question latency and cost, then the one-time build and when it pays off. Refer to Table 5 "
       "and Figure 5."],
      ["Offline KG vs BM25 + dense per question: 4.8 vs 5.0 s and $0.00054 vs $0.00057. Graph search adds about "
@@ -355,10 +341,10 @@ TODOS = [
       "Offline build: $24.70 once (56,348 papers); updates about $0.44 per 1,000 new papers. The offline KG "
       "becomes cheaper in total than query-time learning after about 6,400 questions."],
      [("Proposal text left out here", ["The Compute and Feasibility section (laptop-GPU plan, Claude API)."])]),
-    (25, "6.3 › Cost", "Figure 5 caption", "1 sentence", ["Replace the red caption."], [],
+    (24, "6.3 › Cost", "Figure 5 caption", "1 sentence", ["Replace the red caption."], [],
      [("Caption should say (rephrase it)", ["Cumulative LLM cost including the one-time offline KG build; per-question cost "
                              "excludes claim verification."])]),
-    (26, "6.3 › Verifier", "Verifier results", "~80 words",
+    (25, "6.3 › Verifier", "Verifier results", "~80 words",
      ["Report the share of unsupported claims per KG setup (Table 6) and what the verifier is."],
      ["Unsupported claims: 6.5% (14/217) with the offline KG vs 16.0% (33/206) for the seed KG and 18.2% "
       "(39/214) for query-time learning.",
@@ -366,9 +352,9 @@ TODOS = [
       "otherwise Terra checks it against the retrieved abstracts.",
       "The verifier labels answers after they are written; it does not change them. The naive verifier "
       "baselines were not run."], []),
-    (27, "6.3 › Verifier", "Table 6 caption", "1 sentence", ["Replace the red caption."], [],
+    (26, "6.3 › Verifier", "Table 6 caption", "1 sentence", ["Replace the red caption."], [],
      [("Caption should say (rephrase it)", ["Verifier labels for the claims in the answers (repeat 1, 101 questions)."])]),
-    (28, "7 Error analysis (top)", "Why query-time learning hurts, why the offline KG helps", "2 paragraphs, ~250 words",
+    (27, "7 Error analysis (top)", "Why query-time learning hurts, why the offline KG helps", "2 paragraphs, ~250 words",
      ["Paragraph 1: why query-time learning hurts. Paragraph 2: why the offline KG helps and when it does not, "
       "using Table 7."],
      ["Query-time learning is circular: it only reads papers that search already retrieved. Over the run it read "
@@ -384,7 +370,7 @@ TODOS = [
       "and query-time learning (43% / 44%) show no gain on either group.",
       "So the gain is the new facts, not graph structure. Even when the offline KG answers correctly it often "
       "does not retrieve the new paper; the graph line carries the fact (Figure 1b)."], []),
-    (29, "7 Error analysis", "Table 7: accuracy split (build the table)", "a three-column table + caption",
+    (28, "7 Error analysis", "Table 7: accuracy split (build the table)", "a three-column table + caption",
      ["Make a table of correct answers per setup, split by whether the offline KG contains the question's "
       "hop-2 fact, with a 1–2 sentence caption. Label it tab:split. Numbers: "
       "python paper/annotation/make_sheets.py (computed_split.tex)."],
@@ -393,7 +379,7 @@ TODOS = [
       "Seed KG only: 26/58 (45%) and 21/43 (49%). Query-time learning: 25/58 (43%) and 19/43 (44%).",
       "Offline-updated KG: 45/58 (78%) and 19/43 (44%).",
       "Caption content: the offline KG gains only where it holds the new fact."], []),
-    (30, "7.1 Manual error analysis", "Label 143 wrong answers, then report", "~280 words, after labelling",
+    (29, "7.1 Manual error analysis", "Label 143 wrong answers, then report", "~280 words, after labelling",
      ["The template asks for a manual error analysis of 100–200 failed examples. We have 143 wrong answers from "
       "three setups (repeat 1) in paper/annotation/error_analysis.csv.",
       "Label every row's error_type (definitions below), fill notes where useful and put your name in annotator. "
@@ -407,29 +393,29 @@ TODOS = [
       "data_recent/corpus.parquet or on PubMed.",
       "Already visible in Table 8: only 8–22% of wrong answers had the hop-2 paper in the top 10, and 65% of the "
       "offline KG's errors are on questions whose hop-2 fact it lacks."], []),
-    (31, "7 Error analysis", "Table 8: wrong answers and error types (build the table)", "a four-column table + caption",
+    (30, "7 Error analysis", "Table 8: wrong answers and error types (build the table)", "a four-column table + caption",
      ["Make a table with one column per setup (BM25 + dense, offline KG, query-time learning): first the "
       "computed rows below, then one row per error type from summarize.py. Add a 1–2 sentence caption and label "
       "it tab:errors."],
      ["Wrong answers (repeat 1): 49, 37, 57.",
       "Hop-1 paper in the top 10: 5 (10%), 2 (5%), 5 (9%). Hop-2 paper in the top 10: 4 (8%), 8 (22%), 5 (9%).",
       "Offline KG has the hop-2 fact: 29 (59%), 13 (35%), 33 (58%).",
-      "Error-type rows: from python paper/annotation/summarize.py after labelling (TODO 30)."], []),
-    (32, "8 Limitations", "Limitations", "~120 words (a bulleted list is fine)",
+      "Error-type rows: from python paper/annotation/summarize.py after labelling (TODO 29)."], []),
+    (31, "8 Limitations", "Limitations", "~120 words (a bulleted list is fine)",
      ["List the limitations plainly."],
      ["101 questions; one domain; one LLM family; accuracy judged by an LLM.",
       "No contraindication questions (too rare in abstracts).",
       "32% closed-book accuracy: some post-cutoff findings can be guessed.",
       "Proposal baselines not run: random graph population, trusted-layer-only, naive verifiers.",
       "Timings are approximate (sequential runs, some cached steps).",
-      "The manual checks cover 40 questions and one repeat's errors."], []),
-    (33, "9 Contributions of group members", "Who did what", "one line per member, ~120 words",
+      "The benchmark questions were generated and fact-checked by LLMs, with no human check; the manual error analysis covers one repeat."], []),
+    (32, "9 Contributions of group members", "Who did what", "one line per member, ~120 words",
      ["Fill in one line per member, then ask each member to confirm their own line."],
      ["Starting point: git shortlog -sn and the roles in the table at the top of this guide.",
-      "Include the paper writing and the annotation work (TODOs 9 and 30) as well as the code."],
+      "Include the paper writing and the error-analysis labelling (TODO 29) as well as the code."],
      [("Template note", ["Concerns about workload can be sent privately to the instructors' Gmail account "
                          "(cmsc723instructors@gmail.com)."])]),
-    (34, "10 Conclusion", "Takeaways, difficulties, surprises, future work", "2 paragraphs, ~200 words",
+    (33, "10 Conclusion", "Takeaways, difficulties, surprises, future work", "2 paragraphs, ~200 words",
      ["The template asks four questions. Answer each one: the takeaways; what proved surprisingly difficult; "
       "whether the results surprised us; and future directions."],
      ["Takeaway: an offline KG updated from new papers beats RAG without a KG on post-cutoff questions; learning "
@@ -441,10 +427,10 @@ TODOS = [
       "often answers correctly without retrieving the new paper.",
       "Future work: query-time learning that searches again on the learned bridge entity; clustered question "
       "streams; contraindication questions; larger benchmarks; other model families."], []),
-    (35, "Appendix A", "Table 9 caption", "1 sentence", ["Replace the red caption."], [],
+    (34, "Appendix A", "Table 9 caption", "1 sentence", ["Replace the red caption."], [],
      [("Caption should say (rephrase it)", ["Ablations on the pre-cutoff benchmark (80 questions, 1 run); query-time learning "
                              "never beats no learning."])]),
-    (36, "Appendix A (end)", "Optional extra material", "optional",
+    (35, "Appendix A (end)", "Optional extra material", "optional",
      ["Either add any of the items below or delete the TODO."],
      ["Configuration table: configs/recent_*.yaml (each overrides a few settings of configs/default.yaml).",
       "Prompts: answer (biorag/pipeline/answer.py), extraction (biorag/kg/extractor.py), judge "
@@ -483,17 +469,17 @@ TEXT_FIXES = [
 
 
 # Who writes each TODO (Person 2 takes the big-picture sections). Must match \todo{n}{person} in report.tex.
-OWNER = {1: 2, 13: 2, 14: 2, 17: 2, 18: 2, 33: 2, 34: 2,
-         2: 1, 4: 1, 12: 1, 16: 1, 24: 1, 25: 1, 36: 1,
-         8: 3, 15: 3, 28: 3, 29: 3, 30: 3, 31: 3, 35: 3,
-         3: 4, 5: 4, 6: 4, 19: 4, 20: 4, 21: 4, 22: 4, 23: 4,
-         7: 5, 9: 5, 10: 5, 11: 5, 26: 5, 27: 5, 32: 5}
+OWNER = {1: 2, 12: 2, 13: 2, 16: 2, 17: 2, 32: 2, 33: 2,
+         2: 1, 4: 1, 11: 1, 15: 1, 23: 1, 24: 1, 35: 1,
+         8: 3, 14: 3, 27: 3, 28: 3, 29: 3, 30: 3, 34: 3,
+         3: 4, 5: 4, 6: 4, 18: 4, 19: 4, 20: 4, 21: 4, 22: 4,
+         7: 5, 9: 5, 10: 5, 25: 5, 26: 5, 31: 5}
 ROLES = {1: "data, retrieval, seed KG, offline build", 2: "forward path; big-picture sections",
          3: "KG store, extraction, promotion; error analysis", 4: "benchmark and evaluation",
-         5: "pipeline, verifier, experiment runs; annotation"}
-LABELLING = {1: "error sheet: 37 offline-KG rows", 2: "benchmark check: 40 questions (B)",
+         5: "pipeline, verifier, experiment runs"}
+LABELLING = {1: "error sheet: 37 offline-KG rows", 2: "none",
              3: "error sheet: 49 BM25 + dense rows", 4: "error sheet: 57 query-time rows",
-             5: "benchmark check: 40 questions (A)"}
+             5: "none"}
 
 
 def words(length: str) -> int:
@@ -558,7 +544,7 @@ def build(out):
                [[f"Person {k}", ROLES[k], ", ".join(str(n) for n, *_ in TODOS if OWNER[n] == k),
                  f"{sum(words(e[3]) for e in TODOS if OWNER[e[0]] == k):,}", LABELLING[k]] for k in range(1, 6)],
                [0.7 * inch, 1.75 * inch, 1.6 * inch, 0.65 * inch, 1.8 * inch]),
-         P("Labelling is the manual work behind TODOs 9 and 30; do it first, since those sections cannot be written "
+         P("Labelling is the manual work behind TODO 29; do it first, since that section cannot be written "
            "without it. Person 2 also makes the fixes to copied text listed below.", small),
          P("Fixes to copied text (Person 2)", h1), bullets(TEXT_FIXES),
          P("TODO index", h1),
@@ -567,7 +553,7 @@ def build(out):
                [0.35 * inch, 2.6 * inch, 3.0 * inch, 0.55 * inch])]
     for e in TODOS:
         S += entry(*e)
-    S += [CondPageBreak(3.0 * inch), P("Error types for the manual error analysis (TODO 30)", h1),
+    S += [CondPageBreak(3.0 * inch), P("Error types for the manual error analysis (TODO 29)", h1),
           P("Pick the first type that applies, in this order. Write the code in the error_type column of "
             "paper/annotation/error_analysis.csv.", small),
           table([["Code", "Name in Table 8", "Use when"]] + ERROR_TYPES, [0.95 * inch, 1.45 * inch, 4.1 * inch]),

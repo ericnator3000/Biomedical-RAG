@@ -112,9 +112,6 @@ Questions passing the fact check & 101 \\
 \subsection{Data preprocessing}
 \todo{8}{3}
 
-\subsection{Data annotation}
-\todo{9}{5}
-
 \section{Baselines}
 \label{sec:setup}
 
@@ -125,11 +122,11 @@ We propose the simplest possible experiment to act as a baseline for each key co
     \item \textbf{Naive Forward Path:} We simply append all one-hop results to the user's query to test if the proposed more advanced graph expansion methods in the forward path help at all.
 \end{itemize}
 
+\todo{9}{5}
+
 \todo{10}{5}
 
-\todo{11}{5}
-
-\todo{12}{1}
+\todo{11}{1}
 
 \section{Your approach}
 
@@ -141,7 +138,7 @@ We propose the simplest possible experiment to act as a baseline for each key co
 \end{figure*}
 
 \subsection{Architecture Overview}
-\todo{13}{2}
+\todo{12}{2}
 
 \paragraph{Forward Path.} The forward path reads facts from the KG. The system first extracts entities using a pre-existing biomedical Named Entity Recognition (NER) model like scispaCy. Then, the system embeds these entities using the pre-existing SapBERT model. The system then performs nearest-neighbor search against a database of pre-computed embedding vectors representing the Unified Medical Language System Concept Unique Identifier (UMLS CUI) for medical concepts. This way, the important concepts in the user's query can be converted into standardized UMLS concept identifiers that we can then use to key the KG. The model then uses these extracted UMLS concepts to search the graph (up to two hops) for relevant information. We will compare three ways of appending KG information to the raw user query:
 
@@ -151,10 +148,10 @@ We propose the simplest possible experiment to act as a baseline for each key co
     \item Scoring each PubMed page/abstract that is found on the graph paths by how similar their embedding is to the embedding of the user's raw query, and then ranking the search results using Personalized PageRank.
 \end{itemize}
 
-\todo{14}{2}
+\todo{13}{2}
 
 \paragraph{Reverse Path.} The reverse path writes new facts into the KG. If the forward path retrieved new passages instead of using the cached KG results, then the system uses an LLM to extract relation triplets from these passages.
-\todo{15}{3}
+\todo{14}{3}
 
 \paragraph{Verifier.} We will use a separate LLM to act as a judge that reads the final KG-enriched response and extracts relationships from it, and labels these relationships as \textit{graph-supported}, \textit{passage-supported}, or \textit{unsupported}.
 
@@ -167,11 +164,11 @@ In order to extract medical terms and map them to their relating IDs, we plan to
 
 For the graph itself, we plan to use NetworkX (Python graph library), specifically its pagerank function for our Personalized PageRank. We will evaluate the retrieval with a tool called ranx (Python library for Ranking Evaluation) for Recall@k and nDCG.
 
-\todo{16}{1}
+\todo{15}{1}
+
+\todo{16}{2}
 
 \todo{17}{2}
-
-\todo{18}{2}
 
 \subsection{Results}
 
@@ -193,38 +190,38 @@ Query-time learning & 43.9 (43.6 / 44.6 / 43.6) & -- & 0.262 & 0.030 & 21 & 0.00
 \textbf{Offline-updated KG} & \textbf{64.7} (63.4 / 63.4 / 67.3) & \textbf{67.3} & \textbf{0.322} & \textbf{0.099} & 4.8 & 0.00054 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{19}{4}}
+\caption{\protect\todo{18}{4}}
 \label{tab:main}
 \end{table*}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_accuracy.pdf}
-  \caption{\protect\todo{20}{4}}
+  \caption{\protect\todo{19}{4}}
   \label{fig:accuracy}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_paired.pdf}
-  \caption{\protect\todo{21}{4}}
+  \caption{\protect\todo{20}{4}}
   \label{fig:paired}
 \end{figure}
 
-\paragraph{Pre-cutoff benchmark.} \todo{22}{4}
+\paragraph{Pre-cutoff benchmark.} \todo{21}{4}
 
-\paragraph{Post-cutoff benchmark.} \todo{23}{4}
+\paragraph{Post-cutoff benchmark.} \todo{22}{4}
 
-\paragraph{Cost.} \todo{24}{1}
+\paragraph{Cost.} \todo{23}{1}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_cost.pdf}
-  \caption{\protect\todo{25}{1}}
+  \caption{\protect\todo{24}{1}}
   \label{fig:cost}
 \end{figure}
 
-\paragraph{Verifier.} \todo{26}{5}
+\paragraph{Verifier.} \todo{25}{5}
 
 \begin{table}[t]
 \centering
@@ -239,12 +236,14 @@ Query-time learning & 147 & 28 & 39 (18.2) & 214 \\
 Offline KG & 188 & 15 & 14 (6.5) & 217 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{27}{5}}
+\caption{\protect\todo{26}{5}}
 \label{tab:verifier}
 \end{table}
 
 \section{Error analysis}
 \label{sec:errors}
+
+\todo{27}{3}
 
 \todo{28}{3}
 
@@ -252,19 +251,17 @@ Offline KG & 188 & 15 & 14 (6.5) & 217 \\
 
 \todo{30}{3}
 
-\todo{31}{3}
-
 \section{Limitations}
 
-\todo{32}{5}
+\todo{31}{5}
 
 \section{Contributions of group members}
 
-\todo{33}{2}
+\todo{32}{2}
 
 \section{Conclusion}
 
-\todo{34}{2}
+\todo{33}{2}
 
 \bibliographystyle{apalike}
 \footnotesize
@@ -297,10 +294,10 @@ Setup (bench\_v3, 80 questions, 1 run) & Accuracy (\%) \\
 \quad \quad second pass & 77.5 \\
 \bottomrule
 \end{tabular}
-\caption{\protect\todo{35}{3}}
+\caption{\protect\todo{34}{3}}
 \label{tab:v3}
 \end{table}
 
-\todo{36}{1}
+\todo{35}{1}
 
 \end{document}
