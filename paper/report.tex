@@ -127,7 +127,7 @@ Albeit these studies substantiate the benefits of knowledge graphs and entity li
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lr@{}}
+\begin{tabular}{@{}p{0.6\columnwidth}r@{}}
 \toprule
 \multicolumn{2}{@{}l}{\emph{Corpus}} \\
 \quad PubMed abstracts (pre-cutoff) & 91,364 \\
@@ -138,10 +138,10 @@ Albeit these studies substantiate the benefits of knowledge graphs and entity li
 \multicolumn{2}{@{}l}{\emph{Knowledge graph}} \\
 \quad Seed triples (PrimeKG, UMLS-keyed) & 4,032,162 \\
 \quad Concepts / relation types & 126,409 / 30 \\
-\quad Offline build: learned / newly trusted triples & 104,537 / 11,403 \\
+\quad Offline build: learned / new trusted & 104,537 / 11,403 \\
 \multicolumn{2}{@{}l}{\emph{Benchmarks}} \\
-\quad Pre-cutoff (bench\_v3): questions (dev / test) & 80 (30 / 50) \\
-\quad Post-cutoff (bench\_recent): questions (dev / test) & 101 (30 / 71) \\
+\quad bench\_v3 questions (dev / test) & 80 (30 / 50) \\
+\quad bench\_recent questions (dev / test) & 101 (30 / 71) \\
 \quad Mean words per question (v3 / recent) & 13.7 / 13.4 \\
 \quad Gold documents per question (v3 / recent) & 1.8 / 2.0 \\
 \quad Distinct answers (v3 / recent) & 45 / 93 \\
@@ -227,24 +227,24 @@ We propose the simplest possible experiment to act as a baseline for each key co
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lr@{}}
+\begin{tabular}{@{}p{0.6\columnwidth}r@{}}
 \toprule
 Setting & Value \\
 \midrule
-Entity-linking similarity threshold (SapBERT) & 0.7 \\
-Graph hops / max.\ paths per question & 2 / 200 \\
-Second-hop edges kept per hub node & 50 \\
-Paths ranked first & trusted, doc-backed \\
+Linking threshold (SapBERT cosine) & 0.7 \\
+Hops / max.\ paths per question & 2 / 200 \\
+Second-hop edges per hub node & 50 \\
+Trusted, document-backed paths ranked first & yes \\
 PPR damping $\alpha$ & 0.85 \\
 RRF constant $k$ & 60 \\
 Retrieved abstracts in context & 10 \\
 KG fact lines in context & 30 \\
 Context budget (tokens) & 3,000 \\
-Promotion to trusted (distinct papers) & 2 \\
+Papers needed for promotion & 2 \\
 Append strategy: max.\ terms & 15 \\
 RRF strategy: per-path searches & 20 \\
-Answer and extraction model & GPT-6 Luna \\
-Judge and verifier model & GPT-6.1 Terra \\
+Answer / extraction model & GPT-6 Luna \\
+Judge / verifier model & GPT-6.1 Terra \\
 Repeats per setup (post-cutoff) & 3 \\
 \bottomrule
 \end{tabular}
@@ -328,7 +328,7 @@ For the graph itself, we plan to use NetworkX (Python graph library), specifical
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{0.42\columnwidth}p{0.55\columnwidth}@{}}
+\begin{tabular}{@{}p{0.38\columnwidth}p{0.57\columnwidth}@{}}
 \toprule
 Component & Files (\texttt{biorag/}) \\
 \midrule
